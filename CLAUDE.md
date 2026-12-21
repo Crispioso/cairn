@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Daybook is a personal, modular, offline-first web app. See README.md for its status.
+Cairn is a personal, modular, offline-first web app. See README.md for its status.
 
 ## Source of truth
 

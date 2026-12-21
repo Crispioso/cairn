@@ -5,17 +5,17 @@ import { randomUUID } from 'node:crypto';
 
 process.loadEnvFile('.env.test.local');
 
-/** What the test build exposes on `window.__daybook` (see src/main.tsx). */
-type DaybookHook = {
+/** What the test build exposes on `window.__cairn` (see src/main.tsx). */
+type CairnHook = {
   vfs: string;
   db: { currentStatus: { connected: boolean; hasSynced?: boolean } };
 };
-export type HookWindow = Window & { __daybook?: DaybookHook };
+export type HookWindow = Window & { __cairn?: CairnHook };
 
 const url = process.env.VITE_SUPABASE_URL!;
 const publishableKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY!;
 export const MAILPIT_URL = process.env.MAILPIT_URL!;
-export const STORAGE_KEY = 'daybook-auth'; // keep in step with src/core/auth/supabase.ts
+export const STORAGE_KEY = 'cairn-auth'; // keep in step with src/core/auth/supabase.ts
 
 const noPersist = { auth: { persistSession: false, autoRefreshToken: false } };
 
@@ -30,7 +30,7 @@ export interface TestUser {
 
 /** A fresh admin-created user (sign-up is off, as for a real invite). Unique per test. */
 export async function createUser(): Promise<TestUser> {
-  const email = `e2e+${randomUUID().slice(0, 8)}@daybook.test`;
+  const email = `e2e+${randomUUID().slice(0, 8)}@cairn.test`;
   const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
   if (error) throw error;
   return { id: data.user.id, email };
@@ -58,9 +58,7 @@ export async function signInContext(context: BrowserContext, user: TestUser, bro
   // Playwright's WebKit cannot open OPFS databases (both OPFS VFSes fail with "UnknownError"),
   // so WebKit runs on the IndexedDB VFS. Real Safari/iOS storage is NOT proven by this.
   if (browserName === 'webkit') {
-    await context.addInitScript(() =>
-      localStorage.setItem('daybook:test-vfs', 'IDBBatchAtomicVFS'),
-    );
+    await context.addInitScript(() => localStorage.setItem('cairn:test-vfs', 'IDBBatchAtomicVFS'));
   }
   await context.addInitScript(
     ([key, value]) => {
@@ -81,11 +79,11 @@ export async function attemptsInPostgres(userId: string): Promise<number> {
 
 /** PowerSync's own view of the connection, read through the test-build hook. */
 export const isConnected = (page: Page) =>
-  page.evaluate(() => (window as HookWindow).__daybook!.db.currentStatus.connected);
+  page.evaluate(() => (window as HookWindow).__cairn!.db.currentStatus.connected);
 
 export const waitForFirstSync = (page: Page) =>
   page.waitForFunction(() => {
-    const s = (window as HookWindow).__daybook?.db.currentStatus;
+    const s = (window as HookWindow).__cairn?.db.currentStatus;
     return s?.connected && s?.hasSynced;
   });
 

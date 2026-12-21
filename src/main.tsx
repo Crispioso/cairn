@@ -17,7 +17,7 @@ declare module '@tanstack/react-router' {
 // Test builds only (`vite build --mode test`): lets e2e tests read the database and sync
 // status directly. Production bundles drop this branch entirely.
 if (import.meta.env.MODE === 'test') {
-  (window as unknown as Record<string, unknown>).__daybook = { db, vfs, appVersion: APP_VERSION };
+  (window as unknown as Record<string, unknown>).__cairn = { db, vfs, appVersion: APP_VERSION };
 }
 
 registerServiceWorker();

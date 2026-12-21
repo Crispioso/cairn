@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DB_CONTAINER = 'supabase_db_daybook';
+const DB_CONTAINER = 'supabase_db_cairn';
 // Only what the app talks to (brief 10): Postgres, Auth, the gateway, PostgREST, Mailpit.
 const EXCLUDE =
   'realtime,studio,postgres-meta,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor';

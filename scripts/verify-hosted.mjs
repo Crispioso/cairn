@@ -61,7 +61,7 @@ try {
   const context = await browser.newContext();
   await context.addInitScript(
     ([k, v]) => localStorage.getItem(k) || localStorage.setItem(k, v),
-    ['daybook-auth', JSON.stringify(signedIn.session)],
+    ['cairn-auth', JSON.stringify(signedIn.session)],
   );
   const page = await context.newPage();
   await page.goto(APP);

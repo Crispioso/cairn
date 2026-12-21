@@ -27,7 +27,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      // Test build: points at the local stack and exposes window.__daybook. Served with a real
+      // Test build: points at the local stack and exposes window.__cairn. Served with a real
       // service worker (localhost counts as a secure context).
       command: `npm run build:test && npx vite preview --mode test --outDir dist-test --port ${PORT}`,
       url: `http://localhost:${PORT}`,

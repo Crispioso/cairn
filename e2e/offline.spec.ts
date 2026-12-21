@@ -24,7 +24,7 @@ test('attempts made offline reach Postgres once back online', async ({
   await expect(page.getByRole('heading', { name: 'Add an attempt' })).toBeVisible();
   await waitForFirstSync(page);
 
-  const vfs = await page.evaluate(() => (window as HookWindow).__daybook!.vfs);
+  const vfs = await page.evaluate(() => (window as HookWindow).__cairn!.vfs);
   test.info().annotations.push({ type: 'vfs', description: vfs });
   expect(vfs).not.toMatch(/memory/i);
 

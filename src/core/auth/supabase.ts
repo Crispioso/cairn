@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
-export const SUPABASE_STORAGE_KEY = 'daybook-auth';
+export const SUPABASE_STORAGE_KEY = 'cairn-auth';
 
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,

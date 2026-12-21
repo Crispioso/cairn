@@ -4,7 +4,7 @@ Run against the local stack: `npm run backend:start`, then `npm run e2e`.
 
 - Playwright builds a **test bundle** (`vite build --mode test`, into `dist-test/`) and serves
   it with `vite preview`, so the real service worker runs. Only test builds expose
-  `window.__daybook` (the database, the VFS in use).
+  `window.__cairn` (the database, the VFS in use).
 - Users are made with the admin API and signed in by injecting a session (`helpers.ts`), with
   no real email. `sign-in.spec.ts` covers the real code-by-email flow through Mailpit.
 - PowerSync is reached through `network-proxy.mjs` (port 8090), a TCP proxy the tests can cut.
@@ -18,7 +18,7 @@ Run against the local stack: `npm run backend:start`, then `npm run e2e`.
   brief 10 describes.
 - **Playwright's WebKit can't open an OPFS database.** Both `SimpleOpfsVFS` and
   `OPFSCoopSyncVFS` fail with `UnknownError` in the DB worker, so the WebKit project forces the
-  IndexedDB VFS (test builds only, via `localStorage['daybook:test-vfs']`). A pass in WebKit is
+  IndexedDB VFS (test builds only, via `localStorage['cairn:test-vfs']`). A pass in WebKit is
   not proof that real Safari or iOS storage works.
 - Service worker cache inspection (`precache.spec.ts`) is Chromium only.
 - The browser projects run one after the other because they share the proxy switch.

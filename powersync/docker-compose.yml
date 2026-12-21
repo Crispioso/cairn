@@ -1,6 +1,6 @@
 # Self-hosted PowerSync for local development and CI. Joins the network that
 # `supabase start` creates (named after project_id in supabase/config.toml).
-name: daybook-powersync
+name: cairn-powersync
 
 services:
   powersync:
@@ -10,9 +10,9 @@ services:
     restart: unless-stopped
     environment:
       POWERSYNC_CONFIG_PATH: /config/service.yaml
-      PS_DATA_SOURCE_URI: postgresql://powersync_role:powersync_local@supabase_db_daybook:5432/postgres
-      PS_STORAGE_URI: postgresql://powersync_storage:powersync_local@supabase_db_daybook:5432/powersync_storage
-      PS_JWKS_URI: http://supabase_kong_daybook:8000/auth/v1/.well-known/jwks.json
+      PS_DATA_SOURCE_URI: postgresql://powersync_role:powersync_local@supabase_db_cairn:5432/postgres
+      PS_STORAGE_URI: postgresql://powersync_storage:powersync_local@supabase_db_cairn:5432/powersync_storage
+      PS_JWKS_URI: http://supabase_kong_cairn:8000/auth/v1/.well-known/jwks.json
     volumes:
       - ./service.yaml:/config/service.yaml:ro
       - ./sync-config.yaml:/config/sync-config.yaml:ro
@@ -22,5 +22,5 @@ services:
 
 networks:
   supabase:
-    name: supabase_network_daybook
+    name: supabase_network_cairn
     external: true

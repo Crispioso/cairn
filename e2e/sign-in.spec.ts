@@ -22,7 +22,7 @@ test('invited user signs in with an emailed code', async ({ page }) => {
 
 test('unknown email cannot sign in or sign up from the screen', async ({ page }) => {
   await page.goto('/sign-in');
-  await page.getByLabel('Email').fill(`stranger+${Date.now()}@daybook.test`);
+  await page.getByLabel('Email').fill(`stranger+${Date.now()}@cairn.test`);
   await page.getByRole('button', { name: 'Email me a code' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByLabel(/Code sent to/)).toHaveCount(0);
@@ -47,7 +47,7 @@ test.describe('invite-only server config (no browser)', () => {
   });
 
   test('server refuses to create an account even if the client asks it to', async () => {
-    const email = `nobody+${Date.now()}@daybook.test`;
+    const email = `nobody+${Date.now()}@cairn.test`;
     const { error } = await anon().auth.signInWithOtp({
       email,
       options: { shouldCreateUser: true },

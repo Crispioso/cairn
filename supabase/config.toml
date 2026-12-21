@@ -1,6 +1,6 @@
 # Local Supabase for Cairn. Only the settings we change are listed; everything else uses
 # the CLI defaults. Reference: https://supabase.com/docs/guides/local-development/cli/config
-project_id = "daybook"
+project_id = "cairn"
 
 # Ports are offset (553xx) so Cairn can run beside another local Supabase project on the
 # default 543xx ports.
