@@ -34,3 +34,10 @@ coverage/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Build and test output
+dev-dist/
+playwright-report/
+test-results/
+blob-report/
+.env.local
