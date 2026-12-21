@@ -30,7 +30,7 @@ Builds on [brief 01](01-offline-sync.md) (Supabase + PowerSync), [brief 02](02-a
 
 A few facts shape every answer below.
 
-- **Almost nothing in Daybook is urgent.** The data lives on the phone. If Supabase or PowerSync is down or paused, the app still opens and still saves writes, and they sync later. A paused backend is an annoyance, not data loss. Only two things are worth an alert within minutes: **the app doesn't load**, and **a deploy broke production**. Everything else can wait a day or a week.
+- **Almost nothing in Cairn is urgent.** The data lives on the phone. If Supabase or PowerSync is down or paused, the app still opens and still saves writes, and they sync later. A paused backend is an annoyance, not data loss. Only two things are worth an alert within minutes: **the app doesn't load**, and **a deploy broke production**. Everything else can wait a day or a week.
 - **Real data loss has only two causes.** A write the server rejects, or a write stuck on a phone that never uploads. Those are the two signals to get right. Everything else is housekeeping.
 - **The phones are the blind spot.** Server logs show nothing about a phone that is offline, or about a phone where a JavaScript error stops the upload. The phone has to report on itself, and it has to keep reports until it can send them.
 - **The repo is public, and so is everything around it.** On a public repo, Actions logs can be read by anyone. Workflow artifacts can be downloaded by any signed-in GitHub user. Anyone can open an issue. So alert text, logs and artifacts must never contain personal data or tokens. And a Claude Code task must never act on an issue a stranger wrote.
@@ -278,7 +278,7 @@ The only thing that can cost money is the judge's Claude calls (M3). Everything 
 
 **Recommendation: Option B.**
 
-- Create a dedicated **Daybook workspace** in the Console with its own API key and a low monthly spend limit (a few pounds to start). That limits the damage if the key leaks, and keeps the judge's spend separate from anything else on the account.
+- Create a dedicated **Cairn workspace** in the Console with its own API key and a low monthly spend limit (a few pounds to start). That limits the damage if the key leaks, and keeps the judge's spend separate from anything else on the account.
 - Turn on the Console's spend notification emails if offered (from memory; check in M3).
 - Our `ai_usage` table is the day-to-day view.
 
@@ -299,7 +299,7 @@ The only thing that can cost money is the judge's Claude calls (M3). Everything 
 |---|---|---|---|
 | **A. Each vendor emails the owner** | Easiest | OK | Several inboxes' worth of formats, no de-duplication, and nothing Claude can act on. |
 | **B. Alert issues in the public repo** | Easy (`GITHUB_TOKEN`) | **Poor.** Issue text, workflow logs and artifacts are public, and strangers can open look-alike issues. | Good with fingerprints. |
-| **C. A private `daybook-ops` repo for alerts, digests, the watchdog and backups (recommended)** | Medium: one more repo and one fine-grained token | Good. Private issues and logs, no strangers. | Good with fingerprints. |
+| **C. A private `cairn-ops` repo for alerts, digests, the watchdog and backups (recommended)** | Medium: one more repo and one fine-grained token | Good. Private issues and logs, no strangers. | Good with fingerprints. |
 
 **Why Option C is worth the second repo:**
 
@@ -314,10 +314,10 @@ Fix PRs still go to the public repo, and they contain code only.
 
 | Level | What | How it reaches the owner |
 |---|---|---|
-| **Urgent** (rare, minutes) | App URL down for 10 minutes. Smoke check failed **and** the rollback didn't recover. Watchdog or backup heartbeat missed. | Better Stack email, plus the failed deploy run's email. A Gmail filter labels these "Daybook urgent" with notifications on. Everything else from these senders is filed quietly. |
-| **Alert issue** (daily, in `daybook-ops`) | New Sentry issue group or a regression. Error spike (more than 50 a day). Any rejected write. A stuck upload queue. Supabase unreachable or paused. A deploy rolled back that recovered. Database or Edge Function use over 60% of a limit. AI spend over 50% of our cap. | A GitHub notification (email or the GitHub app). Claude triages it (below). |
-| **Weekly digest** (Monday) | Devices with version, last sync, queue and storage state. Error counts by release. Rejected writes this week. Database size. Function calls. AI spend. Anything still open. | One issue in `daybook-ops`, closed and replaced each week. **Reading it is optional.** |
-| **Vendor emails** | Supabase pause warning. PowerSync Fatal replication alert. Sentry quota. | Gmail filter to a "Daybook" label, not urgent. The watchdog finds the same conditions anyway. |
+| **Urgent** (rare, minutes) | App URL down for 10 minutes. Smoke check failed **and** the rollback didn't recover. Watchdog or backup heartbeat missed. | Better Stack email, plus the failed deploy run's email. A Gmail filter labels these "Cairn urgent" with notifications on. Everything else from these senders is filed quietly. |
+| **Alert issue** (daily, in `cairn-ops`) | New Sentry issue group or a regression. Error spike (more than 50 a day). Any rejected write. A stuck upload queue. Supabase unreachable or paused. A deploy rolled back that recovered. Database or Edge Function use over 60% of a limit. AI spend over 50% of our cap. | A GitHub notification (email or the GitHub app). Claude triages it (below). |
+| **Weekly digest** (Monday) | Devices with version, last sync, queue and storage state. Error counts by release. Rejected writes this week. Database size. Function calls. AI spend. Anything still open. | One issue in `cairn-ops`, closed and replaced each week. **Reading it is optional.** |
+| **Vendor emails** | Supabase pause warning. PowerSync Fatal replication alert. Sentry quota. | Gmail filter to a "Cairn" label, not urgent. The watchdog finds the same conditions anyway. |
 
 Sentry's own alert emails stay off, so that the watchdog is the one path for errors and nothing arrives twice.
 
@@ -334,7 +334,7 @@ The watchdog builds issue text from an allow-list of fields, never by dumping ro
 
 ### The watchdog
 
-One workflow, `watchdog.yml` in `daybook-ops`, running daily at about 07:10 UK time. Its steps:
+One workflow, `watchdog.yml` in `cairn-ops`, running daily at about 07:10 UK time. Its steps:
 
 1. Connect to production Postgres as a **`watchdog` role that can only `SELECT` from a `monitoring` schema of views**. The views include `v_device_health`, `v_rejected_writes_24h`, `v_db_size` and later `v_ai_usage_month`. They expose counts, codes and hashed ids, and never module data. A leaked watchdog password then reveals almost nothing.
 2. Call the Supabase REST API once. That's the keep-alive, and it proves the API is up.
@@ -353,7 +353,7 @@ Claude Code cloud scheduled tasks (formerly "routines") run on Anthropic's cloud
 **Two tasks:**
 
 1. **Triage, fired by the watchdog through the task's API trigger** with the issue number.
-   - Repos: `daybook` and `daybook-ops`.
+   - Repos: `cairn` and `cairn-ops`.
    - Connectors: Sentry MCP, and Supabase MCP set to `read_only=true` and scoped to the production project. Remove all other connectors.
    - The task reads the issue, the Sentry event (with symbolicated stack traces) and the health views or logs. It finds the code involved and comments on the private issue with a likely cause and a confidence level.
    - If the fix is small and clear, it opens a **PR on the public repo with a code-only description** and links it from the issue. It never pastes event data, values or user details into a PR.
@@ -366,7 +366,7 @@ Claude Code cloud scheduled tasks (formerly "routines") run on Anthropic's cloud
 - **Good at:** mapping a stack trace to a commit, spotting "started with release X", reading a rejected write's error code against the migration that added the constraint, and writing the fix PR for an obvious bug. It's not good at bugs that depend on one phone's state. It will say "need more data" more often than not, and that's fine.
 - **Cost:** each run uses the owner's Claude subscription. A few runs a week is negligible. Fire only on *new* fingerprints, never on comments.
 - **Guardrails:**
-  - Fire it only from the watchdog (an API token kept in `daybook-ops` secrets), never from public-repo issue events. Otherwise a stranger's issue could prompt-inject a task that holds the owner's identity and production read access.
+  - Fire it only from the watchdog (an API token kept in `cairn-ops` secrets), never from public-repo issue events. Otherwise a stranger's issue could prompt-inject a task that holds the owner's identity and production read access.
   - **Merging stays human.** The task runs as the owner, so branch protection alone can't stop it merging its own PR. The prompt must forbid merging and pushing to main. I found no way to give the owner's identity different rights inside a cloud task, so this rests on the prompt (see open questions).
   - The Supabase MCP server stays read-only. No Management API token goes into the task's environment.
 - **Start small.** For the first weeks, run triage by hand ("look at ops#12") until the alerts have proved themselves. Then turn on the API trigger.
@@ -379,8 +379,8 @@ Claude Code cloud scheduled tasks (formerly "routines") run on Anthropic's cloud
 2. The upload handler's rejected-write path (`rejected_write` table plus a Sentry event).
 3. `client_heartbeat` by direct RPC.
 4. Post-deploy smoke check (brief 10) with automatic `wrangler rollback` and an alert.
-5. `daybook-ops` private repo with the watchdog: health views, Sentry new issues, Supabase reachability and keep-alive, fingerprinted issues and the weekly digest.
-6. Better Stack: the app monitor plus heartbeats for the watchdog and backup. Move the nightly backup into `daybook-ops`.
+5. `cairn-ops` private repo with the watchdog: health views, Sentry new issues, Supabase reachability and keep-alive, fingerprinted issues and the weekly digest.
+6. Better Stack: the app monitor plus heartbeats for the watchdog and backup. Move the nightly backup into `cairn-ops`.
 7. Vendor email settings: PowerSync's one rule (Fatal replication), Supabase notifications on, and the Gmail filters.
 
 **Can wait:**
@@ -397,26 +397,26 @@ Claude Code cloud scheduled tasks (formerly "routines") run on Anthropic's cloud
 
 1. **Errors:** Sentry's free plan, errors only, EU region, offline transport in IndexedDB, source maps from CI, strict scrubbing. Bugsink is the drop-in fallback.
 2. **Sync health:** a `client_heartbeat` row per device by **direct RPC** (not through the queue it watches) with queue depth, oldest queued write, last sync, version and storage state. Rejected writes are saved to a `rejected_write` table so the queue never blocks and nothing is lost.
-3. **Backend:** a daily watchdog in a **private `daybook-ops` repo** reads a read-only `monitoring` schema, checks Sentry and Supabase, keeps the project awake, and opens de-duplicated issues. A weekly digest replaces watching anything. Vendor emails are a quiet backup.
+3. **Backend:** a daily watchdog in a **private `cairn-ops` repo** reads a read-only `monitoring` schema, checks Sentry and Supabase, keeps the project awake, and opens de-duplicated issues. A weekly digest replaces watching anything. Vendor emails are a quiet backup.
 4. **Deploys and uptime:** a failed smoke check rolls the app back automatically with `wrangler rollback`. Better Stack watches the app URL and gives heartbeats for the watchdog and backup.
 5. **Alerts:** urgent email only when the app is unusable. Everything else is a private GitHub issue that Claude Code triages, with fix PRs on the public repo that contain code only.
 
 ## Changes to briefs 01–03
 
-- **Brief 01: backups.** The nightly `supabase db dump` must not be stored as an Actions artifact on the public repo. Any signed-in GitHub user can download those, and the logs are public. Run it in the private `daybook-ops` repo instead, and ping a Better Stack heartbeat when it succeeds.
-- **Brief 01: schedules.** Scheduled workflows on a public repo turn off after 60 days with no activity, silently. Brief 01's weekly "contract" reminder and nightly backup should run from `daybook-ops`, or from a Claude Code scheduled task.
+- **Brief 01: backups.** The nightly `supabase db dump` must not be stored as an Actions artifact on the public repo. Any signed-in GitHub user can download those, and the logs are public. Run it in the private `cairn-ops` repo instead, and ping a Better Stack heartbeat when it succeeds.
+- **Brief 01: schedules.** Scheduled workflows on a public repo turn off after 60 days with no activity, silently. Brief 01's weekly "contract" reminder and nightly backup should run from `cairn-ops`, or from a Claude Code scheduled task.
 - **Brief 01: upload handler.** "Logs rejected writes" becomes: save them to `rejected_write` by RPC, complete the transaction so the queue doesn't block, keep a local copy if that fails, and send a Sentry event with no payload. Only permanent 4xx errors count as rejections.
 - **Brief 01: pausing.** The open question about keep-alive gets an answer: a daily REST call from the watchdog, and before M2 a synthetic PowerSync client. Neither is proven to count as activity, so the spike should still check.
 - **Brief 02: heartbeat.** Send `client_heartbeat` by **direct RPC, not through PowerSync**, and add queue and storage columns. Through the queue, a stuck queue would hide itself.
 - **Brief 02: version and rollback.** Emit `/version.json` (no-cache, left out of the precache) for the smoke check and uptime monitor. Rollback becomes automatic when the smoke check fails, not only a manual step. Add `@sentry/react` and `@sentry/vite-plugin` to the package list, and build with `sourcemap: 'hidden'`.
 - **Brief 03: judge.** Use a dedicated Anthropic workspace with its own key and spend limit. `ai_usage` feeds the digest and the 50% alert. Edge Functions write failures to a `server_error` table.
-- **Brief 03: Actions logs are public.** That applies to the invite workflow's logs too. Masking the email (as brief 03 says) is required, not optional, or move the invite workflow to `daybook-ops`.
+- **Brief 03: Actions logs are public.** That applies to the invite workflow's logs too. Masking the email (as brief 03 says) is required, not optional, or move the invite workflow to `cairn-ops`.
 
 ## Open questions
 
 - **What counts as "activity"** for Supabase's pause rule and PowerSync's deactivation rule? Does a daily REST call keep Supabase awake? Does a Node SDK client keep PowerSync awake? Does PowerSync warn before it deactivates? The spike, or a support question, should settle it.
 - **Merging by Claude.** Cloud tasks act as the owner, so branch protection can't tell them apart. Is a prompt rule enough? The alternative is a separate bot GitHub account for Claude with write access but no merge rights. That's more setup but solid.
-- **A second repo.** Is `daybook-ops` acceptable, or would the owner rather keep everything in one public repo and accept stricter text rules (Option B)?
+- **A second repo.** Is `cairn-ops` acceptable, or would the owner rather keep everything in one public repo and accept stricter text rules (Option B)?
 - **Supabase restore by Claude.** Should a restore ever be automatic? It would need a Management API token with project rights in a scheduled job. My view is no: a paused project is an annoyance, not an emergency.
 - **Better Stack custom headers.** Can the free plan's monitors send the Supabase `apikey` header? If not, which Supabase endpoint answers without a key?
 - **PowerSync cloud health URL.** Is there a public liveness endpoint for a cloud instance, as there is for self-hosted (`/probes/liveness`, from memory)? If so, add a monitor.
@@ -432,9 +432,9 @@ In order. **M1** marks the minimum that blocks M1 being done.
 3. **M1: Monitoring schema migration.** Tables `client_heartbeat` and `rejected_write`. RPCs `report_heartbeat()` and `report_rejected_write()` (`security definer`, own user only). A `monitoring` schema of views. A `watchdog` role with `SELECT` on `monitoring` only. pgTAP tests prove the `watchdog` role can't read module tables.
 4. **M1: Client wiring.** The heartbeat call (after sync, every 15 minutes at most, on open), and the upload handler's rejected-write path with its local-only fallback table.
 5. **M1: `/version.json`** emitted at build, `no-cache` in `_headers`, left out of the precache.
-6. **M1: Deploy job additions** in `deploy.yml`: smoke check (brief 10), then on failure `wrangler rollback`, re-check, and open an issue in `daybook-ops` (fine-grained token with issues write on that repo only).
-7. **M1: `daybook-ops` private repo.** Move `backup.yml` there. Add `watchdog.yml` and `scripts/watchdog.ts` with rules in one file, fingerprints, the text allow-list and the Monday digest. Secrets: watchdog database URL, Sentry read token, Supabase publishable key, heartbeat URLs, hash salt.
-8. **M1: Better Stack.** App monitor, Supabase monitor, watchdog and backup heartbeats, email to the owner. Gmail filters for "Daybook urgent" and "Daybook".
+6. **M1: Deploy job additions** in `deploy.yml`: smoke check (brief 10), then on failure `wrangler rollback`, re-check, and open an issue in `cairn-ops` (fine-grained token with issues write on that repo only).
+7. **M1: `cairn-ops` private repo.** Move `backup.yml` there. Add `watchdog.yml` and `scripts/watchdog.ts` with rules in one file, fingerprints, the text allow-list and the Monday digest. Secrets: watchdog database URL, Sentry read token, Supabase publishable key, heartbeat URLs, hash salt.
+8. **M1: Better Stack.** App monitor, Supabase monitor, watchdog and backup heartbeats, email to the owner. Gmail filters for "Cairn urgent" and "Cairn".
 9. **M1: Vendor settings.** PowerSync email rule (Fatal replication and connection). Check Supabase project notifications are on. Sentry alert emails off.
 10. **M1, not blocking: Claude triage task** with an API trigger fired by the watchdog, connectors limited to Sentry and Supabase (read-only), and a prompt with the no-merge and no-personal-data rules. **Weekly review task.** Run by hand first.
 11. **Before M2: Synthetic sync probe** (robot user, Node SDK, replication lag in the digest).

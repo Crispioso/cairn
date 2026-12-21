@@ -1,8 +1,8 @@
-# Daybook
+# Cairn
 
 A personal app for everyday life, installable on Android and usable offline. It's built as modules on a shared core: gym workouts, a shopping list shared with my partner, an MTG rules judge for my playgroup, and reminders later.
 
-"Daybook" is a working name.
+The app is called Cairn (it was "Cairn" while planning).
 
 ## Status
 

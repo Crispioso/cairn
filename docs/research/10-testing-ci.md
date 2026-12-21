@@ -1,6 +1,6 @@
 # 10 · Testing and CI
 
-A new brief, not yet in the [project plan](https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq). Scope agreed in [issue #6](https://github.com/Crispioso/daybook/issues/6).
+A new brief, not yet in the [project plan](https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq). Scope agreed in [issue #6](https://github.com/Crispioso/cairn/issues/6).
 
 ## The question
 
@@ -138,14 +138,14 @@ services:
     image: journeyapps/powersync-service:<pinned stable version>
     command: ["start", "-r", "unified"]
     environment:
-      PS_DATA_SOURCE_URI: postgresql://postgres:postgres@supabase_db_daybook:5432/postgres
-      PS_STORAGE_URI: postgresql://powersync_storage:…@supabase_db_daybook:5432/postgres
+      PS_DATA_SOURCE_URI: postgresql://postgres:postgres@supabase_db_cairn:5432/postgres
+      PS_STORAGE_URI: postgresql://powersync_storage:…@supabase_db_cairn:5432/postgres
       PS_PORT: "8080"
     volumes: ["./:/config"]          # service.yaml; sync streams come from powersync/
     ports: ["8080:8080"]
-    networks: [supabase_network_daybook]
+    networks: [supabase_network_cairn]
 networks:
-  supabase_network_daybook:
+  supabase_network_cairn:
     external: true                   # created by `supabase start`, named after config.toml's project_id
 ```
 
@@ -160,7 +160,7 @@ networks:
 
 - Build once per job with `vite build --mode test`. `.env.test` points at `http://127.0.0.1:54321` (Supabase) and `http://127.0.0.1:8080` (PowerSync).
 - Serve it with `vite preview` on `localhost`. Service workers need a secure context, and `localhost` counts, so the real service worker runs.
-- **A small test hook,** only in test builds: `window.__daybook = { db, syncStatus, appVersion, vfs }`. It lets tests wait for "uploads done" and read local SQLite without clicking around. Guard it with `import.meta.env.MODE === 'test'` so the production build drops it. A unit test on the production bundle can check the string `__daybook` isn't in it.
+- **A small test hook,** only in test builds: `window.__cairn = { db, syncStatus, appVersion, vfs }`. It lets tests wait for "uploads done" and read local SQLite without clicking around. Guard it with `import.meta.env.MODE === 'test'` so the production build drops it. A unit test on the production bundle can check the string `__cairn` isn't in it.
 - The production bundle is built separately in `deploy.yml`. That difference (env and the hook) is small and deliberate. The post-deploy smoke test covers the real bundle.
 
 ### How test users sign in without real email
@@ -438,7 +438,7 @@ Proposed text for a "Testing" section (not added by this brief):
 - **`ci.yml` grows** from an offline smoke test against `vite preview` to the job list above: a browser matrix with a full backend, `ci-ok` as the single required check, and a `nightly.yml`.
 - **`deploy.yml` gains** the staging steps, the two smoke tests, automatic rollback on a failed production smoke, and saving `dist/` by commit for compatibility tests.
 - **Previews point at staging**, which settles brief 02's "previews need a backend" conflict. PRs never migrate staging.
-- A `test` build mode with a small `window.__daybook` hook, stripped from production builds.
+- A `test` build mode with a small `window.__cairn` hook, stripped from production builds.
 - The precache check for `.wasm` files becomes an automated Chromium test, which closes brief 02's open question once it passes.
 - Playwright's service worker inspection is Chromium only, and Linux WebKit isn't proof of iPhone storage behaviour. Brief 02's `OPFSCoopSyncVFS` advice for Safari stays untested in CI.
 

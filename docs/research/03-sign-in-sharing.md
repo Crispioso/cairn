@@ -116,7 +116,7 @@ Set `enable_signup = false` in `supabase/config.toml` under both `[auth]` and `[
 
 The client also passes `shouldCreateUser: false`, as a second guard.
 
-rogy-tracker left `enable_signup = true` and shipped a `/signup` route with `signUp()`. Daybook should have no sign-up code at all.
+rogy-tracker left `enable_signup = true` and shipped a `/signup` route with `signUp()`. Cairn should have no sign-up code at all.
 
 ### How people get an account
 
@@ -126,7 +126,7 @@ rogy-tracker left `enable_signup = true` and shipped a `/signup` route with `sig
 
 1. `auth.admin.createUser({ email, email_confirm: true })`. No email is sent.
 2. Adds the person to the right spaces (see Decision 3), for example "household".
-3. Prints a message for the owner to send: "Open daybook.example, add it to your home screen, type your email and the code we send you."
+3. Prints a message for the owner to send: "Open cairn.example, add it to your home screen, type your email and the code we send you."
 
 The person then signs in with an OTP like anyone else. One sign-in flow, no link, no invite template.
 
