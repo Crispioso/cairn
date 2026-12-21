@@ -62,8 +62,9 @@ content_path = "./supabase/templates/magic_link.html"
 project_id = "kejsrzywzcffrxsqoyge"
 
 [remotes.production.auth]
-site_url = "https://cairn.crispin-merriman.workers.dev"
-additional_redirect_urls = ["https://cairn.crispin-merriman.workers.dev"]
+site_url = "https://cairn.loymtie.app"
+# The old workers.dev address stays allowed until every device has moved over.
+additional_redirect_urls = ["https://cairn.loymtie.app", "https://cairn.crispin-merriman.workers.dev"]
 
 # Keep the hosted rate limits at Supabase's defaults (the local values above are loosened for tests).
 [remotes.production.auth.rate_limit]
@@ -74,9 +75,18 @@ token_verifications = 30
 enable_confirmations = true
 max_frequency = "1m0s"
 
+# Resend on mail.loymtie.app (brief 03). The key comes from the environment, never this file.
+[remotes.production.auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_API_KEY)"
+admin_email = "login@mail.loymtie.app"
+sender_name = "Cairn"
+
 [remotes.production.api]
 schemas = ["public", "graphql_public"]
 
-# NOTE: `supabase config push --remote` currently fails on the free plan with the built-in email
-# sender, because it also tries to push the code-only template above (entitlement error). Until
-# custom SMTP is set up, apply these settings with `npm run supabase:auth:push`. See docs/hosting.md.
+# Apply the hosted auth settings with `npm run supabase:auth:push` (needs SUPABASE_ACCESS_TOKEN and
+# RESEND_API_KEY). See docs/hosting.md.
