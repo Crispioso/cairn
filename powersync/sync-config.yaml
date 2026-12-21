@@ -12,4 +12,5 @@ streams:
              reps, performed_at, created_at, updated_at, deleted_at
       FROM workout_attempt
       WHERE user_id = auth.user_id()
+
 # TODO(brief 03): replace with space-based streams (memberships, spaces, modules).

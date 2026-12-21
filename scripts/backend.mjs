@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DB_CONTAINER = 'supabase_db_daybook';
 // Only what the app talks to (brief 10): Postgres, Auth, the gateway, PostgREST, Mailpit.
-const EXCLUDE = 'realtime,studio,postgres-meta,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor';
+const EXCLUDE =
+  'realtime,studio,postgres-meta,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor';
 const POWERSYNC_URL = 'http://127.0.0.1:8080';
 
 function run(cmd, args, opts = {}) {
@@ -47,21 +48,37 @@ async function waitFor(url, label, timeoutMs = 120_000) {
 
 async function start() {
   const t0 = Date.now();
-  const lap = (what) => console.log(`\n✔ ${what} (${((Date.now() - t0) / 1000).toFixed(1)}s since start)`);
+  const lap = (what) =>
+    console.log(`\n✔ ${what} (${((Date.now() - t0) / 1000).toFixed(1)}s since start)`);
 
   run('npx', ['supabase', 'start', '-x', EXCLUDE]);
   lap('Supabase is up');
 
   // Local-only roles and the PowerSync storage database (never a migration).
-  run('docker', ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'], {
-    input: readFileSync(join(root, 'powersync/local-setup.sql')),
-    stdio: ['pipe', 'inherit', 'inherit'],
-  });
-  run('docker', ['compose', '-f', 'powersync/docker-compose.yml', 'up', '-d', '--wait-timeout', '60']);
+  run(
+    'docker',
+    ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'],
+    {
+      input: readFileSync(join(root, 'powersync/local-setup.sql')),
+      stdio: ['pipe', 'inherit', 'inherit'],
+    },
+  );
+  run('docker', [
+    'compose',
+    '-f',
+    'powersync/docker-compose.yml',
+    'up',
+    '-d',
+    '--wait-timeout',
+    '60',
+  ]);
   await waitFor(`${POWERSYNC_URL}/probes/readiness`, 'PowerSync');
   lap('PowerSync is up');
 
-  const status = spawnSync('npx', ['supabase', 'status', '-o', 'env'], { cwd: root, encoding: 'utf8' });
+  const status = spawnSync('npx', ['supabase', 'status', '-o', 'env'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
   const env = parseEnv(status.stdout);
   if (!env.API_URL || !env.PUBLISHABLE_KEY) {
     console.error('✖ Could not read Supabase status:\n' + status.stdout + status.stderr);
@@ -79,19 +96,30 @@ async function start() {
     '',
   ].join('\n');
   writeFileSync(join(root, '.env.local'), vars);
-  writeFileSync(join(root, '.env.test.local'), vars);
+  // Test builds talk to PowerSync through e2e/network-proxy.mjs, which tests can switch off.
+  writeFileSync(
+    join(root, '.env.test.local'),
+    vars.replace(`VITE_POWERSYNC_URL=${POWERSYNC_URL}`, 'VITE_POWERSYNC_URL=http://127.0.0.1:8090'),
+  );
   lap('Backend ready. Wrote .env.local and .env.test.local');
 }
 
-function stop() {
-  spawnSync('docker', ['compose', '-f', 'powersync/docker-compose.yml', 'down'], { cwd: root, stdio: 'inherit' });
-  run('npx', ['supabase', 'stop']);
+function stop({ wipe = false } = {}) {
+  spawnSync('docker', ['compose', '-f', 'powersync/docker-compose.yml', 'down'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  run('npx', ['supabase', 'stop', ...(wipe ? ['--no-backup'] : [])]);
 }
 
 const command = process.argv[2];
 if (command === 'start') await start();
 else if (command === 'stop') stop();
-else {
-  console.error('Usage: node scripts/backend.mjs <start|stop>');
+else if (command === 'reset') {
+  // Throw the local database away (and re-run migrations and the seed on the next start).
+  stop({ wipe: true });
+  await start();
+} else {
+  console.error('Usage: node scripts/backend.mjs <start|stop|reset>');
   process.exit(2);
 }

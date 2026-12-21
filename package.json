@@ -19,6 +19,7 @@
     "e2e": "playwright test",
     "backend:start": "node scripts/backend.mjs start",
     "backend:stop": "node scripts/backend.mjs stop",
+    "backend:reset": "node scripts/backend.mjs reset",
     "icons": "pwa-assets-generator"
   },
   "dependencies": {
