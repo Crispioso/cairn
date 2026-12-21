@@ -1,8 +1,8 @@
-# Local Supabase for Daybook. Only the settings we change are listed; everything else uses
+# Local Supabase for Cairn. Only the settings we change are listed; everything else uses
 # the CLI defaults. Reference: https://supabase.com/docs/guides/local-development/cli/config
 project_id = "daybook"
 
-# Ports are offset (553xx) so Daybook can run beside another local Supabase project on the
+# Ports are offset (553xx) so Cairn can run beside another local Supabase project on the
 # default 543xx ports.
 [api]
 port = 55321
@@ -54,5 +54,5 @@ otp_expiry = 3600
 
 # Sign-in is by emailed code, not a link (links break out of an installed PWA).
 [auth.email.template.magic_link]
-subject = "Your Daybook sign-in code"
+subject = "Your Cairn sign-in code"
 content_path = "./supabase/templates/magic_link.html"

@@ -34,8 +34,8 @@ export default defineConfig({
       },
       manifest: {
         id: '/',
-        name: 'Daybook',
-        short_name: 'Daybook',
+        name: 'Cairn',
+        short_name: 'Cairn',
         description: 'A calm, offline-first personal app.',
         start_url: '/',
         scope: '/',
