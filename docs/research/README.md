@@ -4,7 +4,7 @@ One file per technical brief from the project plan. Each file covers the questio
 
 | # | Brief | File | Status |
 |---|---|---|---|
-| 01 | Offline sync and data | | Not started |
+| 01 | Offline sync and data | [01-offline-sync.md](01-offline-sync.md) | Draft: recommends Supabase + PowerSync, spike pending |
 | 02 | App framework and hosting | | Not started |
 | 03 | Sign-in and sharing | | Not started |
 | 04 | UI foundation and design | | Not started |
