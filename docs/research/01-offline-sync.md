@@ -28,7 +28,7 @@ So we don't need CRDTs or merging of collaborative text. We need three things: a
 
 ### Option 1: Supabase (Postgres) + PowerSync
 
-Supabase holds the source of truth in Postgres. PowerSync streams the rows each user is allowed to see into a SQLite database in the browser (wa-sqlite on IndexedDB or OPFS). The app reads and writes local SQLite only. Writes go into PowerSync's upload queue, and a small function we write sends them to Supabase when there's a connection. Sync rules, written as SQL, decide who gets which rows (for example, "list items for lists I'm a member of").
+Supabase holds the source of truth in Postgres. PowerSync streams the rows each user is allowed to see into a SQLite database in the browser (wa-sqlite on IndexedDB or OPFS). The app reads and writes local SQLite only. Writes go into PowerSync's upload queue, and a small function we write sends them to Supabase when there's a connection. Sync streams (the successor to the older "sync rules"), written as SQL, decide who gets which rows (for example, "list items for lists I'm a member of").
 
 | | |
 |---|---|
@@ -92,7 +92,7 @@ Renames are always "add the new one, copy the data, drop the old one later", nev
 - **A free staging project.** The free plan allows 2 active projects and PowerSync free allows 2 instances: exactly one production and one staging pair. GitHub Actions runs `supabase db push` to staging on merge, and to production after a manual approval. The staging app build (a preview deploy) points at staging. The downsides: staging will pause after a week idle (restoring it is one click), and both free Supabase slots are then in use.
 - **What paying would add:** Supabase Branching (a database per pull request) needs Pro at $25 a month, plus about $0.013 per branch per hour. It's nice to have, but the three free layers cover what we need.
 
-There's also a PowerSync advantage here. On the phone, PowerSync stores synced rows as schemaless JSON and exposes the client schema as SQLite views, so **app updates never run migrations on the device.** Columns the app doesn't know yet are stored but hidden, and removed columns just read as empty. Sync rules live in git and are deployed by CLI. Changing them makes clients re-sync, which is trivial at our size. The one thing we write ourselves is the upload handler, which must accept writes in the old shape for as long as old clients might still be queuing them.
+There's also a PowerSync advantage here. On the phone, PowerSync stores synced rows as schemaless JSON and exposes the client schema as SQLite views, so **app updates never run migrations on the device.** Columns the app doesn't know yet are stored but hidden, and removed columns just read as empty. Sync streams live in git and are deployed by CLI. Changing them makes clients re-sync, which is trivial at our size. The one thing we write ourselves is the upload handler, which must accept writes in the old shape for as long as old clients might still be queuing them.
 
 ### Hands-off: who does the work
 
@@ -100,11 +100,11 @@ The aim is no manual steps to run migrations or deploy. Claude Code and GitHub A
 
 | Step | Who | How |
 |---|---|---|
-| Write the change | Claude Code | You describe it ("add a notes field to sets"). Claude writes the migration, updates the client schema, sync rules and upload handler together, and splits risky changes into expand and contract. |
+| Write the change | Claude Code | You describe it ("add a notes field to sets"). Claude writes the migration, updates the client schema, sync streams and upload handler together, and splits risky changes into expand and contract. |
 | Test locally | Claude Code | Runs `supabase db reset` and `supabase test db`, then rehearses the migration on last night's production dump (downloaded from the backup Action). Then it opens a pull request. |
 | Check the PR | GitHub Actions | Starts Supabase inside the Action and runs four checks: every migration applies from scratch, the migration applies to the latest production dump, the pgTAP tests pass, and a migration linter ([Squawk](https://squawkhq.com)) passes. Squawk flags unsafe operations like renames, drops and locking changes. |
 | Approve | **You** | Read the summary and merge. This is the only manual step. |
-| Deploy | GitHub Actions | On merge it runs `supabase db push` and deploys the PowerSync sync rules, to staging first if we have it, then production. Production can wait on a GitHub Environment approval, or the merge itself counts as approval. |
+| Deploy | GitHub Actions | On merge it runs `supabase db push` and deploys the PowerSync sync streams, to staging first if we have it, then production. Production can wait on a GitHub Environment approval, or the merge itself counts as approval. |
 | Clean up later | Claude Code, on a schedule | The contract step ("drop the old column") becomes a follow-up PR with a not-before date. A weekly scheduled Claude Code cloud task (or a GitHub issue reminder) opens it when the time comes. |
 | Back up | GitHub Actions | A nightly dump, stored as an Action artifact or in a private repo. |
 
@@ -117,7 +117,7 @@ The aim is no manual steps to run migrations or deploy. Claude Code and GitHub A
 - **Old clients can't be seen.** Nobody, Claude included, can see writes queued on a phone that hasn't synced yet. That's why contract steps wait, and why the upload handler logs any write it rejects.
 - **Read-only access for debugging.** The Supabase MCP server can give Claude Code read-only access to production for looking into problems. Changes still go through git and the pipeline, never straight in.
 
-Free GitHub Actions minutes (2,000 a month for private repositories) cover this easily. Each run takes a few minutes, a few times a week.
+GitHub Actions minutes are free and unlimited on public repositories (the repo is public), so this costs nothing.
 
 ### Option 2 (Firestore): free staging, but schemaless cuts both ways
 
@@ -174,7 +174,7 @@ The data design makes conflicts mostly go away, whichever option we pick:
 - Does the PowerSync replication connection keep a free Supabase project from pausing? Does a client syncing count as "activity" for PowerSync's own deactivation rule? If neither, we'd need a small scheduled ping, which is a bit hacky but costs nothing. The spike should check this, and the live pricing pages should be read again before we commit.
 - PowerSync's pricing page gives both one week and two weeks for free-tier deactivation. Which one applies?
 - Brief 02 (framework) should check that PowerSync's web SDK works with whatever we pick, including its Web Worker and wasm setup in the build and service worker caching.
-- Brief 03 should confirm that Supabase Auth can be invite-only (sign-up off, users invited by email) and that sync rules can limit each module to its group.
+- Brief 03 should confirm that Supabase Auth can be invite-only (sign-up off, users invited by email) and that sync streams can limit each module to its group.
 - Is self-hosted PowerSync in Docker easy enough to run locally next to `supabase start`? If not, local development could use the free staging PowerSync instance instead. The spike should try it.
 - Should production deploy on merge, or wait for a second approval in a GitHub Environment? Merge-to-deploy is simpler, and the approval gate is safer for drops.
 - Should staging take the second free Supabase slot, or is local plus a rehearsal on real data enough at first? Start without staging and add it before M2, when a second person's data is at stake.
