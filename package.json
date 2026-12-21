@@ -20,7 +20,10 @@
     "backend:start": "node scripts/backend.mjs start",
     "backend:stop": "node scripts/backend.mjs stop",
     "backend:reset": "node scripts/backend.mjs reset",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "deploy": "node scripts/check-prod-env.mjs && npm run build && wrangler deploy",
+    "powersync:deploy": "npx -y powersync@0.10.7 deploy --directory=powersync/cloud",
+    "supabase:auth:push": "node scripts/supabase-auth-push.mjs"
   },
   "dependencies": {
     "@powersync/react": "^2.3.1",
@@ -51,6 +54,7 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
   }
 }
