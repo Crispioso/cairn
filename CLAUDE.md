@@ -35,4 +35,11 @@ The project plan is at https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq. It cov
 
 - Write research and technical exploration to `docs/research/NN-topic.md`. Numbers follow the briefs in the plan, for example `01-offline-sync.md`. Each file should cover the question, 2 or 3 options with trade-offs (easy or hard, cheap or costly, solid or hacky), a recommendation and any open questions.
 - Keep README.md's status up to date when a milestone moves.
-- There's no app code yet. Add build and run commands here once the stack is chosen.
+- Stack: Vite 8, React 19, strict TypeScript, TanStack Router (file routes, pure SPA), PowerSync web SDK on Supabase, vite-plugin-pwa in `injectManifest` mode (`src/sw.ts`). Node 22 and npm; use `npx supabase` (a devDependency), not a global CLI. Docker is needed for the local backend.
+- Commands:
+  - `npm install`, then `npm run backend:start` (Supabase plus self-hosted PowerSync; writes `.env.local`). `npm run backend:stop` stops it, `npm run backend:reset` wipes the local database and starts again.
+  - `npm run dev` (Vite), `npm run build`, `npm run preview` (the way to try the service worker).
+  - `npm run typecheck`, `npm run lint`, `npm run format` / `format:check`, `npm test` (Vitest).
+  - `npm run e2e` (Playwright, Chromium and WebKit) needs the backend running; it builds a test bundle itself. Read `e2e/README.md` for what it can and can't prove.
+- Layout: `src/core/{auth,db,pwa}` is the shared core, `src/modules/` holds modules, `src/routes/` the file routes, `supabase/` migrations and config, `powersync/` the sync config and local Compose file, `e2e/` Playwright.
+- Database changes: new migration in `supabase/migrations/`, then update `src/core/db/schema.ts` and `powersync/sync-config.yaml` together. Never edit the schema by hand in Studio.
