@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
-import { supabase } from '../../core/auth/supabase';
+import { supabase } from '../auth/supabase';
 
 type Step = { kind: 'email' } | { kind: 'code'; email: string };
 

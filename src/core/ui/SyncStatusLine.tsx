@@ -1,9 +1,9 @@
 import { useQuery, useStatus } from '@powersync/react';
 import { useEffect, useState } from 'react';
-import { requestPersistentStorage } from '../../core/pwa/storage';
-import { signOut } from '../../core/db/sync';
-import { vfs } from '../../core/db/powersync';
-import { useCurrentUser } from '../../core/auth/authStore';
+import { requestPersistentStorage } from '../pwa/storage';
+import { signOut } from '../db/sync';
+import { vfs } from '../db/powersync';
+import { useCurrentUser } from '../auth/authStore';
 
 /** One calm line: connection, queued uploads, storage. */
 export function SyncStatusLine() {

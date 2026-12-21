@@ -1,28 +1,35 @@
-import { column, Schema, Table } from '@powersync/web';
+import { Schema, type Table } from '@powersync/web';
+import type { ModuleDefinition } from '../module';
+import { modules } from '../modules';
+
+/**
+ * Tables the core itself owns. None yet; the access tables (spaces, members) arrive with #19.
+ */
+const coreTables: Record<string, Table> = {};
+
+/**
+ * Merge the core's tables with every module's. A module's tables must start with its
+ * `tablePrefix`, and no two tables may share a name.
+ */
+export function buildSchema(
+  enabled: readonly ModuleDefinition[],
+  core: Record<string, Table> = coreTables,
+): Schema {
+  const tables: Record<string, Table> = { ...core };
+  for (const mod of enabled) {
+    for (const [name, table] of Object.entries(mod.tables)) {
+      if (!name.startsWith(`${mod.tablePrefix}_`)) {
+        throw new Error(`Table "${name}" must start with "${mod.tablePrefix}_" (module ${mod.id})`);
+      }
+      if (name in tables) throw new Error(`Table "${name}" is defined twice`);
+      tables[name] = table;
+    }
+  }
+  return new Schema(tables);
+}
 
 /**
  * Client-side schema. PowerSync stores synced rows as JSON and exposes these as SQLite views,
- * so adding a column here never needs a device migration. `id` is added automatically.
- *
- * Keep in step with supabase/migrations and powersync/sync-config.yaml.
+ * so adding a column never needs a device migration. `id` is added automatically.
  */
-const workout_attempt = new Table(
-  {
-    user_id: column.text,
-    exercise: column.text,
-    set_index: column.integer,
-    // numeric in Postgres; the sync stream casts it to a float for the client.
-    weight_kg: column.real,
-    reps: column.integer,
-    performed_at: column.text,
-    created_at: column.text,
-    updated_at: column.text,
-    deleted_at: column.text,
-  },
-  { indexes: { performed: ['performed_at'] } },
-);
-
-export const AppSchema = new Schema({ workout_attempt });
-
-export type Database = (typeof AppSchema)['types'];
-export type WorkoutAttempt = Database['workout_attempt'];
+export const AppSchema = buildSchema(modules);

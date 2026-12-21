@@ -1,9 +1,9 @@
 import { useQuery } from '@powersync/react';
 import { useState, type FormEvent } from 'react';
-import { useCurrentUser } from '../../core/auth/authStore';
-import type { WorkoutAttempt } from '../../core/db/schema';
-import { addAttempt } from './addAttempt';
-import { formatWeight, parseAttemptForm, type AttemptForm } from './attempt';
+import { useCurrentUser } from '../../../core/auth/authStore';
+import type { WorkoutAttempt } from '../schema';
+import { addAttempt } from '../data/addAttempt';
+import { formatWeight, parseAttemptForm, type AttemptForm } from '../data/attempt';
 
 const EMPTY: AttemptForm = { exercise: '', setIndex: '1', weightKg: '', reps: '' };
 

@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { getCurrentUser } from '../core/auth/authStore';
-import { SignIn } from '../modules/attempts/SignIn';
+import { SignIn } from '../core/ui/SignIn';
 
 export const Route = createFileRoute('/sign-in')({
   beforeLoad: () => {
