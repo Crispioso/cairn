@@ -1,0 +1,34 @@
+# PowerSync Service config for LOCAL development (self-hosted, next to `supabase start`).
+# Hosted PowerSync gets the same sync-config.yaml; only this file differs.
+# Reference: https://docs.powersync.com/configuration/powersync-service/self-hosted-instances
+
+# Source: the local Supabase Postgres. Needs logical replication and the `powersync` publication.
+replication:
+  connections:
+    - type: postgresql
+      uri: !env PS_DATA_SOURCE_URI
+      sslmode: disable # local Docker network only
+
+# Bucket storage: Postgres, not MongoDB. A separate database on the same server.
+storage:
+  type: postgresql
+  uri: !env PS_STORAGE_URI
+  sslmode: disable
+
+port: 8080
+
+sync_config:
+  path: sync-config.yaml
+
+# Verify Supabase-issued JWTs against the local Auth service's public keys.
+client_auth:
+  jwks_uri: !env PS_JWKS_URI
+  audience: ['authenticated']
+
+telemetry:
+  disable_telemetry_sharing: true
+
+system:
+  logging:
+    level: info
+    format: text

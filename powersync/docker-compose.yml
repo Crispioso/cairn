@@ -1,0 +1,26 @@
+# Self-hosted PowerSync for local development and CI. Joins the network that
+# `supabase start` creates (named after project_id in supabase/config.toml).
+name: daybook-powersync
+
+services:
+  powersync:
+    # Pinned. 1.31.1 is the newest non-"-next" tag as of 21 Dec 2026. Never use `latest`.
+    image: journeyapps/powersync-service:1.31.1
+    command: ['start', '-r', 'unified']
+    restart: unless-stopped
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/service.yaml
+      PS_DATA_SOURCE_URI: postgresql://powersync_role:powersync_local@supabase_db_daybook:5432/postgres
+      PS_STORAGE_URI: postgresql://powersync_storage:powersync_local@supabase_db_daybook:5432/powersync_storage
+      PS_JWKS_URI: http://supabase_kong_daybook:8000/auth/v1/.well-known/jwks.json
+    volumes:
+      - ./service.yaml:/config/service.yaml:ro
+      - ./sync-config.yaml:/config/sync-config.yaml:ro
+    ports:
+      - '8080:8080'
+    networks: [supabase]
+
+networks:
+  supabase:
+    name: supabase_network_daybook
+    external: true
