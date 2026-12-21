@@ -41,7 +41,16 @@ The project plan is at https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq. It cov
   - `npm run dev` (Vite), `npm run build`, `npm run preview` (the way to try the service worker).
   - `npm run typecheck`, `npm run lint`, `npm run format` / `format:check`, `npm test` (Vitest).
   - `npm run e2e` (Playwright, Chromium and WebKit) needs the backend running; it builds a test bundle itself. Read `e2e/README.md` for what it can and can't prove.
-- Layout: `src/core/{auth,db,pwa}` is the shared core, `src/modules/` holds modules, `src/routes/` the file routes, `supabase/` migrations and config, `powersync/` the sync config and local Compose file, `e2e/` Playwright.
+- Layout: `src/core/` is the shared core (`auth`, `db`, `pwa`, `ui`, plus `module.ts`, the module contract, and `modules.ts`, the one list of enabled modules). `src/modules/<id>/` holds a module (`module.ts`, `schema.ts`, `data/`, `screens/`, tests beside the code); `src/modules/_template/` is the copy-me starter and is not enabled. `src/routes/` is thin file routes that import screens. Also `supabase/` (migrations and config), `powersync/` (sync config and local Compose file) and `e2e/` (Playwright). Lint enforces the boundaries.
 - Database changes: new migration in `supabase/migrations/`, then update `src/core/db/schema.ts` and `powersync/sync-config.yaml` together. Never edit the schema by hand in Studio.
 - Every change goes through a pull request; never push to main. Crispin merges. Claude never merges its own PRs, including from scheduled tasks.
 - Track work in GitHub issues on the Cairn board (github.com/users/Crispioso/projects/1). Gaps that aren't one-way doors get an issue for later rather than work now.
+
+## Adding a module
+
+1. Copy `src/modules/_template/` to `src/modules/<id>/` (lower case, for example `shopping`). Edit `module.ts` (id, name, icon, nav, `requiredFlag`, `tablePrefix`) and `schema.ts` (PowerSync tables). Add `data/` and `screens/`; keep tests next to the code.
+2. Add the module to `src/core/modules.ts`. That is the only core file that may import a module. The core builds the PowerSync schema from each module's `tables` and checks the table prefix.
+3. Add thin route files in `src/routes/<id>/` that use `beforeLoad: requireUser` and import a screen. Nav entries are not rendered yet; reach screens by route.
+4. Backend: tables are prefixed with the module's table prefix (`workout_*`, `shopping_*`). Name migrations `<timestamp>_<module>_<what>.sql`, for example `20270105090000_shopping_item.sql`. `20261221120000_workout_attempt.sql` predates this and is applied in production, so it keeps its name. Add a section with a comment header to `powersync/sync-config.yaml`, and keep `schema.ts` in step with both.
+5. Tests: a pgTAP test for the module's row-level security (planned with the access model, #19; until it exists, cover RLS in `e2e/rls.spec.ts`), and an e2e test that the module's screen works and that another user can't read its rows.
+6. Lint boundaries (`npm run lint`): `core` never imports `modules` (except `src/core/modules.ts`), a module never imports another module (move shared code to `core`), and `routes` may import both. Never rename a table, storage key or the database file name of a live module.

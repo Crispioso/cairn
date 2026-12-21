@@ -3,7 +3,10 @@
 config:
   edition: 3
 
+# One section per module, each under a comment header like the one below. A module's streams
+# only read that module's tables (prefixed with the module's table prefix, e.g. workout_*).
 streams:
+  # ───────────────────────── workouts (tables: workout_*) ─────────────────────────
   my_attempts:
     auto_subscribe: true
     query: >-
