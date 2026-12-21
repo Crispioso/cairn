@@ -13,5 +13,7 @@ One file per technical brief from the project plan. Each file covers the questio
 | 07 | Notifications and reminders | | Not started |
 | 08 | Voice from the Google speaker (optional) | | Not started |
 | 09 | MCP server (later) | | Not started |
+| 10 | Testing and CI | [10-testing-ci.md](10-testing-ci.md) | Draft: throwaway backend per PR, Playwright in Chromium and WebKit, review pending |
+| 11 | Monitoring and observability | [11-monitoring-observability.md](11-monitoring-observability.md) | Draft: Sentry free plan, heartbeat table, daily watchdog, review pending |
 
 Prior experience: rogy-tracker (`~/Code/rogy-tracker`) used TanStack Start, Supabase and a PWA. That's worth weighing in briefs 01–03.

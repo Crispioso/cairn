@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Daybook is a personal, modular, offline-first web app. See README.md for its status.
+Cairn is a personal, modular, offline-first web app. See README.md for its status.
 
 ## Source of truth
 
@@ -35,4 +35,6 @@ The project plan is at https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq. It cov
 
 - Write research and technical exploration to `docs/research/NN-topic.md`. Numbers follow the briefs in the plan, for example `01-offline-sync.md`. Each file should cover the question, 2 or 3 options with trade-offs (easy or hard, cheap or costly, solid or hacky), a recommendation and any open questions.
 - Keep README.md's status up to date when a milestone moves.
+- Every change goes through a pull request; never push to main. Crispin merges. Claude never merges its own PRs, including from scheduled tasks.
+- Track work in GitHub issues on the Cairn board (github.com/users/Crispioso/projects/1). Gaps that aren't one-way doors get an issue for later rather than work now.
 - There's no app code yet. Add build and run commands here once the stack is chosen.

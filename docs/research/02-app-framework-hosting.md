@@ -153,7 +153,7 @@ The service worker is *why* brief 01 needs expand, then contract. An old app ver
 
 - Chrome's criteria are HTTPS, a manifest with the fields above, and some user engagement. web.dev's current page doesn't list a service worker. An older Chrome post says the prompt still wants a fetch handler. Our service worker has one anyway, so it doesn't matter which is right.
 - On Android with Google services, Chrome installs a **WebAPK**: a real app icon in the launcher and app drawer, with its own entry in settings.
-- Catch `beforeinstallprompt` and show our own "Install Daybook" button in Settings, not a pop-up. With a handful of users, a one-line "open in Chrome, then tap Install" message in the invite also works.
+- Catch `beforeinstallprompt` and show our own "Install Cairn" button in Settings, not a pop-up. With a handful of users, a one-line "open in Chrome, then tap Install" message in the invite also works.
 
 **Keeping data on the device**
 
@@ -173,8 +173,8 @@ Cloudflare now points new projects at Workers with static assets rather than Pag
 |---|---|
 | Ease | Easy. A ten-line `wrangler.jsonc` with `assets.directory: './dist'` and `not_found_handling: 'single-page-application'`, and headers go in a `public/_headers` file. `wrangler deploy` from CI. |
 | Cost | Free. **Requests for static assets are free and unlimited** on every plan, and with no Worker script nothing is billed. Limits: 20,000 files per version and 25 MiB per file, far more than we need. The 100,000 requests a day limit only applies if we add Worker code later. |
-| Previews | Yes. `wrangler versions upload --preview-alias pr-42` gives a stable `pr-42-daybook.<account>.workers.dev` URL without touching production. Since September 2026 there are also full "Worker Previews" (`wrangler preview`, or automatic through Workers Builds, which comments the URL on the PR). |
-| Domain | `daybook.<account>.workers.dev` for free. A custom domain needs the domain's DNS on Cloudflare, which is free, though the domain itself costs about £10 a year. |
+| Previews | Yes. `wrangler versions upload --preview-alias pr-42` gives a stable `pr-42-cairn.<account>.workers.dev` URL without touching production. Since September 2026 there are also full "Worker Previews" (`wrangler preview`, or automatic through Workers Builds, which comments the URL on the PR). |
+| Domain | `cairn.<account>.workers.dev` for free. A custom domain needs the domain's DNS on Cloudflare, which is free, though the domain itself costs about £10 a year. |
 | Solidity | Solid. It's a large global CDN, and the wasm MIME type and HTTPS are handled for us. Previews only work on `workers.dev`, and only with an API token (not OIDC) in CI. |
 
 ### Option B: Netlify
@@ -225,7 +225,7 @@ There are no COOP/COEP headers (see Decision 2). A Content-Security-Policy is wo
 
 ## Decision 4: CI/CD
 
-The repo is public (Crispioso/daybook), main is protected, and every change comes in by PR. One useful correction to brief 01: **GitHub Actions minutes are free and unlimited on standard runners for public repositories** (from memory; brief 01 quoted the 2,000-minute private limit). Cost isn't a reason to skip any check.
+The repo is public (Crispioso/cairn), main is protected, and every change comes in by PR. One useful correction to brief 01: **GitHub Actions minutes are free and unlimited on standard runners for public repositories** (from memory; brief 01 quoted the 2,000-minute private limit). Cost isn't a reason to skip any check.
 
 ### Option A: Cloudflare Workers Builds (Git integration)
 
@@ -255,7 +255,7 @@ Details that matter:
 - **Rollback is `wrangler rollback`** to the previous app version. Phones see it as just another update. Expand, then contract means the older app still works with the newer schema.
 - **Secrets:** `CLOUDFLARE_API_TOKEN` (scoped to Workers edit) and `CLOUDFLARE_ACCOUNT_ID`, next to brief 01's Supabase and PowerSync secrets. The Supabase URL, publishable key and PowerSync URL end up in the browser bundle anyway, so they go in Actions **variables**, not secrets.
 - **Public repo and forks:** PRs from forks don't get secrets, so the preview and dump-rehearsal steps must skip themselves there (`if: github.event.pull_request.head.repo.full_name == github.repository`). Our own branches and Claude Code's branches work normally.
-- **Supabase Auth redirect URLs** must allow the preview hostnames (`https://pr-*-daybook.<account>.workers.dev/**`) as well as production. That belongs to brief 03, but it blocks sign-in on previews if missed.
+- **Supabase Auth redirect URLs** must allow the preview hostnames (`https://pr-*-cairn.<account>.workers.dev/**`) as well as production. That belongs to brief 03, but it blocks sign-in on previews if missed.
 
 ## Recommendation
 
@@ -281,7 +281,7 @@ Details that matter:
 
 - ~~Does anyone use an iPhone?~~ Decided: not yet, but support it as secondary (see the decisions at the top). Original note: The partner (M2) and the playgroup (M3) might. PowerSync currently advises `OPFSCoopSyncVFS` for Safari because of a WebKit bug. iOS installs PWAs differently (Share → Add to Home Screen) and has its own web push rules. This is worth knowing before M2.
 - ~~Staging timing.~~ Decided: M1. Original note: should the staging Supabase and PowerSync pair come in for M1 so previews have a safe backend, or is "previews use production with care" fine until M2? (See conflicts.)
-- ~~Custom domain.~~ Decided: buy one (issue #3), probably a personal domain with the app on a subdomain. Original note: is `daybook.<account>.workers.dev` fine, or do we buy a domain (about £10 a year) and move its DNS to Cloudflare? A stable domain matters most once friends install the app, because the PWA's identity is tied to its origin. **Changing the domain later means everyone reinstalls and re-syncs.** So decide before M2 or M3.
+- ~~Custom domain.~~ Decided: buy one (issue #3), probably a personal domain with the app on a subdomain. Original note: is `cairn.<account>.workers.dev` fine, or do we buy a domain (about £10 a year) and move its DNS to Cloudflare? A stable domain matters most once friends install the app, because the PWA's identity is tied to its origin. **Changing the domain later means everyone reinstalls and re-syncs.** So decide before M2 or M3.
 - ~~Production approval.~~ Decided: merge deploys. Original note: should merge deploy straight away, or wait for a GitHub Environment approval? This is the same question as brief 01, and the answer should cover database and app together.
 - **Workers Builds vs Actions for previews only.** Cloudflare's own previews (with PR comments) are less code, but production must stay in Actions for ordering. Is two systems worth saving one workflow job? Probably not.
 - **Worker Previews on the free plan.** Cloudflare's September 2026 Worker Previews announcement doesn't say whether they're on the free plan. `wrangler versions upload --preview-alias` is the documented free path, so that's the default.
@@ -294,7 +294,7 @@ What the recommendation implies, so the build can be split into tasks later. No 
 ### Project layout
 
 ```
-daybook/
+cairn/
 ├─ index.html                 # theme-color meta for light and dark
 ├─ vite.config.ts             # react, TanStack Router plugin, VitePWA (injectManifest), PowerSync settings
 ├─ pwa-assets.config.ts       # icon generation from one SVG
@@ -336,7 +336,7 @@ Versions checked on npm on 21 December 2026: vite 8.4.5, react 19.3.1, @tanstack
 ### Key config points
 
 - `vite.config.ts`: `optimizeDeps.exclude: ['@powersync/web']`, `worker.format: 'es'`, `define: { APP_VERSION }`, and `VitePWA({ strategies: 'injectManifest', srcDir: 'src', filename: 'sw.ts', registerType: 'prompt', injectManifest: { globPatterns: [...with wasm], maximumFileSizeToCacheInBytes: 5 * 1024 * 1024 }, manifest: {...} })`.
-- `wrangler.jsonc`: `name: 'daybook'`, today's `compatibility_date`, `assets: { directory: './dist', not_found_handling: 'single-page-application' }`, no `main`.
+- `wrangler.jsonc`: `name: 'cairn'`, today's `compatibility_date`, `assets: { directory: './dist', not_found_handling: 'single-page-application' }`, no `main`.
 - Environment: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_POWERSYNC_URL`, set per build (production or staging) from Actions variables.
 
 ### Commands (`package.json` scripts)
