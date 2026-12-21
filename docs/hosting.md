@@ -1,0 +1,48 @@
+# Hosting
+
+Everything here is **production for now**. Staging comes in M1 (brief 02).
+
+## What is where
+
+| Piece | Where | Notes |
+| --- | --- | --- |
+| App (static files) | Cloudflare Worker `cairn`, assets only | https://cairn.crispin-merriman.workers.dev |
+| Database + auth | Supabase project `cairn`, ref `kejsrzywzcffrxsqoyge`, eu-west-1, Postgres 17, free plan | `https://kejsrzywzcffrxsqoyge.supabase.co` |
+| Sync | PowerSync Cloud instance `cairn`, region EU | Instance URL: see `.env.production` (`VITE_POWERSYNC_URL`) |
+| Replication role | Postgres role `powersync_role` (SELECT only, replication, bypassrls) | Password in a local secrets file, never in git |
+
+Public values (Supabase URL, publishable key, PowerSync URL) live in `.env.production`. Nothing secret goes in the repo.
+
+## Config in the repo
+
+- `wrangler.jsonc`: the Worker (assets from `dist/`, SPA fallback). `public/_headers`: long cache on `/assets/*`, `no-cache` on `sw.js`, the HTML and the manifest.
+- `supabase/config.toml`: local settings, plus `[remotes.production]` overrides for the hosted project.
+- `powersync/cloud/`: PowerSync Cloud config (`service.yaml`; `sync-config.yaml` is a symlink to the shared `../sync-config.yaml`). `powersync/service.yaml` is the self-hosted LOCAL one.
+
+## Deploying
+
+Needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment for wrangler.
+
+```sh
+# 1. Database first
+SUPABASE_ACCESS_TOKEN=... npx supabase db push --remote
+POWERSYNC_DATABASE_PASSWORD=... PS_ADMIN_TOKEN=... npm run powersync:deploy   # sync config
+# 2. Then the app
+npm run deploy        # checks .env.production, builds, wrangler deploy
+```
+
+Order matters: schema and sync rules before the app. New tables need `grant select ... to powersync_role` (a default privilege already covers tables made by `postgres` in `public`) and a place in the `powersync` publication.
+
+Check a deploy against production: `SUPABASE_ACCESS_TOKEN=... node scripts/verify-hosted.mjs` (makes and deletes a temporary user).
+
+## Auth
+
+- Sign-up is off; users are created with the admin API. The owner's account exists.
+- `npm run supabase:auth:push` applies site URL, redirect allow-list, sign-up off and 6-digit codes. Rate limits are left at Supabase's defaults.
+- **Known problem:** on the free plan with Supabase's built-in email sender, email templates cannot be changed (`entitlement_required`), so sign-in emails contain a **link, not a code**, and `supabase config push` fails on the template. Fix: set up custom SMTP (needs a domain, issue #3), then `supabase config push --remote` applies the code-only template. Until then `node scripts/issue-sign-in-code.mjs <email>` prints a code (no email sent).
+- The built-in sender only delivers to organisation members.
+
+## Manual steps so far
+
+- Creating the PowerSync project (and likely the instance) in the PowerSync dashboard: the CLI/API can't create projects.
+- Opening Workers & Pages in the Cloudflare dashboard once, to create the workers.dev subdomain.
