@@ -1,0 +1,22 @@
+# PowerSync CLOUD instance config (production, for now). Local dev uses ../service.yaml instead.
+# Deploy with `npm run powersync:deploy` (see docs/hosting.md). The sync config is shared with
+# local development through the symlink next to this file.
+_type: cloud
+name: cairn
+region: eu # Ireland, next to Supabase eu-west-1. Cannot be changed after the first deploy.
+
+replication:
+  connections:
+    - type: postgresql
+      # Direct connection to the Supabase project, as the SELECT-only replication role.
+      hostname: db.kejsrzywzcffrxsqoyge.supabase.co
+      port: 5432
+      database: postgres
+      username: powersync_role
+      password:
+        secret: !env POWERSYNC_DATABASE_PASSWORD
+      sslmode: verify-full
+
+client_auth:
+  # Verifies Supabase-issued JWTs (the project uses JWT signing keys, so no secret is needed).
+  supabase: true
