@@ -11,6 +11,17 @@ export function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  function enterExistingCode() {
+    const email = value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setError('Enter your email first');
+      return;
+    }
+    setError(null);
+    setStep({ kind: 'code', email });
+    setValue('');
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -67,6 +78,13 @@ export function SignIn() {
         <button type="submit" className="primary" disabled={busy}>
           {step.kind === 'email' ? 'Email me a code' : 'Sign in'}
         </button>
+        {step.kind === 'email' && (
+          // For a code from an earlier email, or when the email limit is hit: go straight
+          // to entering a code without asking for (and invalidating) a new one.
+          <button type="button" className="link" disabled={busy} onClick={enterExistingCode}>
+            I already have a code
+          </button>
+        )}
       </form>
     </>
   );
