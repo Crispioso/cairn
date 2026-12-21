@@ -8,7 +8,7 @@ Everything here is **production for now**. Staging comes in M1 (brief 02).
 | --- | --- | --- |
 | App (static files) | Cloudflare Worker `cairn`, assets only | https://cairn.crispin-merriman.workers.dev |
 | Database + auth | Supabase project `cairn`, ref `kejsrzywzcffrxsqoyge`, eu-west-1, Postgres 17, free plan | `https://kejsrzywzcffrxsqoyge.supabase.co` |
-| Sync | PowerSync Cloud instance `cairn`, region EU | Instance URL: see `.env.production` (`VITE_POWERSYNC_URL`) |
+| Sync | PowerSync Cloud project `cairn` (`6b299ff90b06d6000728ad3c`), instance id `6b299ffafe1a03f6cc866782` (the dashboard's "Production" instance, renamed `cairn` by the deploy), region EU | https://6b299ffafe1a03f6cc866782.powersync.journeyapps.com |
 | Replication role | Postgres role `powersync_role` (SELECT only, replication, bypassrls) | Password in a local secrets file, never in git |
 
 Public values (Supabase URL, publishable key, PowerSync URL) live in `.env.production`. Nothing secret goes in the repo.
@@ -44,5 +44,5 @@ Check a deploy against production: `SUPABASE_ACCESS_TOKEN=... node scripts/verif
 
 ## Manual steps so far
 
-- Creating the PowerSync project (and likely the instance) in the PowerSync dashboard: the CLI/API can't create projects.
+- Creating the PowerSync project in the dashboard (the CLI/API can't create projects). It came with two default instances, "Development" and "Production"; we use Production and left Development unused.
 - Opening Workers & Pages in the Cloudflare dashboard once, to create the workers.dev subdomain.

@@ -65,13 +65,15 @@ try {
   );
   const page = await context.newPage();
   await page.goto(APP);
-  if (process.env.DEBUG_BODY) console.log((await page.locator('body').innerText()).slice(0, 400));
   check(
     'app loads and shows the signed-in screen',
     await page
       .getByRole('heading', { name: 'Add an attempt' })
-      .isVisible({ timeout: 20_000 })
-      .catch(() => false),
+      .waitFor({ timeout: 30_000 })
+      .then(
+        () => true,
+        () => false,
+      ),
   );
 
   check(
@@ -146,7 +148,10 @@ try {
     await page.getByRole('heading', { name: 'Add an attempt' }).waitFor({ timeout: 20_000 });
     check('offline reload opens the app from the service worker', true);
     await add('37.5', '8');
-    check('offline attempt shown locally', (await page.getByTestId('attempt').count()) === 2);
+    check(
+      'offline attempt shown locally',
+      await until(async () => (await page.getByTestId('attempt').count()) === 2, 10_000),
+    );
     await new Promise((r) => setTimeout(r, 3000));
     check('offline attempt not yet in Postgres', (await inPostgres()) === 1);
     await context.setOffline(false);
