@@ -1,0 +1,16 @@
+# What each user syncs to their device. Row-level security does NOT apply to PowerSync
+# (it reads with a replication role), so every stream must filter on the user itself.
+config:
+  edition: 3
+
+streams:
+  my_attempts:
+    auto_subscribe: true
+    query: >-
+      SELECT id, user_id, exercise, set_index,
+             CAST(weight_kg AS REAL) AS weight_kg,
+             reps, performed_at, created_at, updated_at, deleted_at
+      FROM workout_attempt
+      WHERE user_id = auth.user_id()
+
+# TODO(brief 03): replace with space-based streams (memberships, spaces, modules).

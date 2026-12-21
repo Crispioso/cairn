@@ -1,0 +1,11 @@
+dist
+dist-test
+node_modules
+src/routeTree.gen.ts
+package-lock.json
+playwright-report
+test-results
+supabase/.temp
+docs
+README.md
+CLAUDE.md
