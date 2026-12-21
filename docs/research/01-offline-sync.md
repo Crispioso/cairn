@@ -2,6 +2,14 @@
 
 Brief 01 from the [project plan](https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq).
 
+> **Decisions after review (21 December 2026)**
+>
+> - **A domain will be bought** for sign-in email and a stable app address (issue #3).
+> - **Staging comes in during M1**, not M2. It's the backend for preview deploys and gets a smoke test after each deploy.
+> - **Merging to main deploys straight to production.** main is protected, and the automated PR tests ([brief 10](10-testing-ci.md)) are the gate. On merge: staging first, then production, with an automatic app rollback if the production smoke test fails.
+> - **iPhone is supported but secondary:** Safari's storage engine, an "Add to Home Screen" help screen, and WebKit in the tests. No real-device testing until someone uses one.
+> - **Backups must stay private.** The repo is public, so the nightly dump can't be a GitHub Actions artifact. Anyone signed in can download those. It moves to an encrypted, private home (see [brief 11](11-monitoring-observability.md)).
+
 ## The question
 
 How does data live on the phone, and how does it sync? Two cases matter:
@@ -88,8 +96,8 @@ Renames are always "add the new one, copy the data, drop the old one later", nev
   - `supabase db reset` replays every migration from scratch, which proves they apply cleanly in order.
   - `supabase test db` runs pgTAP tests, which is useful for checking the access rules ("my partner can see the list but not my workouts").
   - **Never change the schema in the dashboard.** A `remote_schema.sql` pulled from a live project is a sign the live database drifted from the migrations, which is a common cause of the trouble described above. If you prototype in local Studio, `supabase db diff` turns the changes into a migration file.
-- **Rehearse on real data.** A free GitHub Action dumps the production database every night with `supabase db dump`. That doubles as a backup, which is worth having because the free plan has no point-in-time recovery. Before a risky migration, load last night's dump locally and run the migration against it. At our size that takes seconds and is closer to the real thing than any staging project.
-- **A free staging project.** The free plan allows 2 active projects and PowerSync free allows 2 instances: exactly one production and one staging pair. GitHub Actions runs `supabase db push` to staging on merge, and to production after a manual approval. The staging app build (a preview deploy) points at staging. The downsides: staging will pause after a week idle (restoring it is one click), and both free Supabase slots are then in use.
+- **Rehearse on real data.** A scheduled job dumps the production database every night with `supabase db dump`, encrypted and stored privately, never as an Actions artifact on this public repo. That doubles as a backup, which is worth having because the free plan has no point-in-time recovery. Before a risky migration, load last night's dump locally and run the migration against it. At our size that takes seconds and is closer to the real thing than any staging project.
+- **A free staging project.** The free plan allows 2 active projects and PowerSync free allows 2 instances: exactly one production and one staging pair. On merge, GitHub Actions runs `supabase db push` to staging, smoke-tests it, then pushes to production. The staging app build (a preview deploy) points at staging. The downsides: staging will pause after a week idle (restoring it is one click), and both free Supabase slots are then in use.
 - **What paying would add:** Supabase Branching (a database per pull request) needs Pro at $25 a month, plus about $0.013 per branch per hour. It's nice to have, but the three free layers cover what we need.
 
 There's also a PowerSync advantage here. On the phone, PowerSync stores synced rows as schemaless JSON and exposes the client schema as SQLite views, so **app updates never run migrations on the device.** Columns the app doesn't know yet are stored but hidden, and removed columns just read as empty. Sync streams live in git and are deployed by CLI. Changing them makes clients re-sync, which is trivial at our size. The one thing we write ourselves is the upload handler, which must accept writes in the old shape for as long as old clients might still be queuing them.
@@ -104,7 +112,7 @@ The aim is no manual steps to run migrations or deploy. Claude Code and GitHub A
 | Test locally | Claude Code | Runs `supabase db reset` and `supabase test db`, then rehearses the migration on last night's production dump (downloaded from the backup Action). Then it opens a pull request. |
 | Check the PR | GitHub Actions | Starts Supabase inside the Action and runs four checks: every migration applies from scratch, the migration applies to the latest production dump, the pgTAP tests pass, and a migration linter ([Squawk](https://squawkhq.com)) passes. Squawk flags unsafe operations like renames, drops and locking changes. |
 | Approve | **You** | Read the summary and merge. This is the only manual step. |
-| Deploy | GitHub Actions | On merge it runs `supabase db push` and deploys the PowerSync sync streams, to staging first if we have it, then production. Production can wait on a GitHub Environment approval, or the merge itself counts as approval. |
+| Deploy | GitHub Actions | On merge it runs `supabase db push` and deploys the PowerSync sync streams, to staging first, then production. The merge itself is the approval. |
 | Clean up later | Claude Code, on a schedule | The contract step ("drop the old column") becomes a follow-up PR with a not-before date. A weekly scheduled Claude Code cloud task (or a GitHub issue reminder) opens it when the time comes. |
 | Back up | GitHub Actions | A nightly dump, stored as an Action artifact or in a private repo. |
 
@@ -158,7 +166,7 @@ The data design makes conflicts mostly go away, whichever option we pick:
 1. Every change is a migration in git, never a dashboard edit.
 2. `supabase db reset` and the tests pass locally.
 3. Risky changes are rehearsed on last night's production dump.
-4. Changes reach staging first, then production after a manual approval.
+4. Changes reach staging first, then production automatically once staging's smoke test passes.
 5. Changes expand, then contract. Nothing is renamed or dropped while old clients might still use it.
 6. All of the above is automated. Claude Code writes and tests, GitHub Actions checks and deploys, and merging a pull request is the only manual step.
 
@@ -176,8 +184,8 @@ The data design makes conflicts mostly go away, whichever option we pick:
 - Brief 02 (framework) should check that PowerSync's web SDK works with whatever we pick, including its Web Worker and wasm setup in the build and service worker caching.
 - Brief 03 should confirm that Supabase Auth can be invite-only (sign-up off, users invited by email) and that sync streams can limit each module to its group.
 - Is self-hosted PowerSync in Docker easy enough to run locally next to `supabase start`? If not, local development could use the free staging PowerSync instance instead. The spike should try it.
-- Should production deploy on merge, or wait for a second approval in a GitHub Environment? Merge-to-deploy is simpler, and the approval gate is safer for drops.
-- Should staging take the second free Supabase slot, or is local plus a rehearsal on real data enough at first? Start without staging and add it before M2, when a second person's data is at stake.
+- ~~Should production deploy on merge?~~ Decided: yes, gated by PR tests and the staging smoke test.
+- ~~When does staging arrive?~~ Decided: in M1. It takes the second free Supabase slot.
 - Should the shopping list sort order be shared? If two people reorder it at once, we'd want fractional indexing instead of plain integers. That isn't needed on day one.
 
 ## Sources (checked 21 December 2026)

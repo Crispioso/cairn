@@ -2,6 +2,13 @@
 
 Brief 03 from the [project plan](https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq).
 
+> **Decisions after review (21 December 2026)**
+>
+> - **A domain will be bought** for sign-in email and a stable app address (issue #3).
+> - **Staging comes in during M1**, not M2. It's the backend for preview deploys and gets a smoke test after each deploy.
+> - **Merging to main deploys straight to production.** main is protected, and the automated PR tests ([brief 10](10-testing-ci.md)) are the gate. On merge: staging first, then production, with an automatic app rollback if the production smoke test fails.
+> - **iPhone is supported but secondary:** Safari's storage engine, an "Add to Home Screen" help screen, and WebKit in the tests. No real-device testing until someone uses one.
+
 ## The question
 
 How do people sign in, how do they get an account when there's no public sign-up, and how does the app decide who sees which module?
@@ -363,7 +370,7 @@ No real conflicts. Points to note:
 
 ## Open questions
 
-- **Do we own a domain** for sending email (and maybe hosting)? If not, is about £10 a year acceptable, or should we try a sender that works without a domain?
+- ~~Do we own a domain?~~ Decided: one will be bought (issue #3). Original note: a domain for sending email (and maybe hosting)? If not, is about £10 a year acceptable, or should we try a sender that works without a domain?
 - **supabase-js offline behaviour:** does it keep the stored session when a refresh fails for lack of signal, in the installed PWA, after days offline? The spike should test: sign in, go to airplane mode, wait past the token's expiry, kill the app, reopen, log a workout, turn the signal back on, and check it syncs without a new sign-in.
 - **Sign-up off plus admin-created users:** confirm on a real project that unknown emails get an error and pre-created users can sign in with a code. There's no official doc for this, only a CLI pull request and community guides.
 - **Nested subqueries in streams:** check the profile stream (and, if wanted, a module check in streams) with `powersync validate`.

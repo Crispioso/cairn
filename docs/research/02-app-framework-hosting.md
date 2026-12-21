@@ -2,6 +2,13 @@
 
 Brief 02 from the [project plan](https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq).
 
+> **Decisions after review (21 December 2026)**
+>
+> - **A domain will be bought** for sign-in email and a stable app address (issue #3).
+> - **Staging comes in during M1**, not M2. It's the backend for preview deploys and gets a smoke test after each deploy.
+> - **Merging to main deploys straight to production.** main is protected, and the automated PR tests ([brief 10](10-testing-ci.md)) are the gate. On merge: staging first, then production, with an automatic app rollback if the production smoke test fails.
+> - **iPhone is supported but secondary:** Safari's storage engine, an "Add to Home Screen" help screen, and WebKit in the tests. No real-device testing until someone uses one.
+
 ## The question
 
 Which web framework do we build on, how does the app install on Android, and where is it hosted for free or close to it?
@@ -265,17 +272,17 @@ Details that matter:
 
 ## Conflicts with brief 01
 
-- **Preview deploys need a backend, and brief 01 delays staging until M2.** Until staging exists, a preview build can only point at production Supabase and PowerSync. That's fine for UI-only PRs, but it touches real data, and a PR with a new migration won't have its schema in production until merge, so its preview will break on the new parts. **Proposal:** for M1, previews point at production and are used with care (or with a separate test user). Bring the staging pair forward as soon as a PR needs a preview with schema changes, and certainly before M2 as brief 01 says. If that doesn't feel safe, we could build previews against a per-PR local stack in CI only for tests, and skip the hosted preview.
+- **Settled: staging comes in M1, so previews point at staging.** Original note: **preview deploys need a backend, and brief 01 delays staging until M2.** Until staging exists, a preview build can only point at production Supabase and PowerSync. That's fine for UI-only PRs, but it touches real data, and a PR with a new migration won't have its schema in production until merge, so its preview will break on the new parts. **Proposal:** for M1, previews point at production and are used with care (or with a separate test user). Bring the staging pair forward as soon as a PR needs a preview with schema changes, and certainly before M2 as brief 01 says. If that doesn't feel safe, we could build previews against a per-PR local stack in CI only for tests, and skip the hosted preview.
 - **Order of deploys.** Brief 01 says the pipeline deploys migrations on merge. This brief makes that a hard ordering rule: **migrations, sync rules and functions first, the app second, in one workflow.** That isn't a conflict, but it rules out Cloudflare's own Git integration for production.
 - **Actions minutes.** Brief 01 quotes 2,000 free minutes a month. That's the private-repo figure, and the repo is public, so minutes are unlimited. Good news, not a problem.
 - **"Old clients can't be seen."** The `client_heartbeat` idea partly answers this, for devices that have synced at least once since updating. Brief 01's "wait a couple of weeks before contracting" rule still stands for devices that haven't.
 
 ## Open questions
 
-- **Does anyone in the group use an iPhone?** The partner (M2) and the playgroup (M3) might. PowerSync currently advises `OPFSCoopSyncVFS` for Safari because of a WebKit bug. iOS installs PWAs differently (Share → Add to Home Screen) and has its own web push rules. This is worth knowing before M2.
-- **Staging timing.** Should the staging Supabase and PowerSync pair come in for M1 so previews have a safe backend, or is "previews use production with care" fine until M2? (See conflicts.)
-- **Custom domain.** Is `daybook.<account>.workers.dev` fine, or do we buy a domain (about £10 a year) and move its DNS to Cloudflare? A stable domain matters most once friends install the app, because the PWA's identity is tied to its origin. **Changing the domain later means everyone reinstalls and re-syncs.** So decide before M2 or M3.
-- **Production approval.** Should merge deploy straight away, or wait for a GitHub Environment approval? This is the same question as brief 01, and the answer should cover database and app together.
+- ~~Does anyone use an iPhone?~~ Decided: not yet, but support it as secondary (see the decisions at the top). Original note: The partner (M2) and the playgroup (M3) might. PowerSync currently advises `OPFSCoopSyncVFS` for Safari because of a WebKit bug. iOS installs PWAs differently (Share → Add to Home Screen) and has its own web push rules. This is worth knowing before M2.
+- ~~Staging timing.~~ Decided: M1. Original note: should the staging Supabase and PowerSync pair come in for M1 so previews have a safe backend, or is "previews use production with care" fine until M2? (See conflicts.)
+- ~~Custom domain.~~ Decided: buy one (issue #3), probably a personal domain with the app on a subdomain. Original note: is `daybook.<account>.workers.dev` fine, or do we buy a domain (about £10 a year) and move its DNS to Cloudflare? A stable domain matters most once friends install the app, because the PWA's identity is tied to its origin. **Changing the domain later means everyone reinstalls and re-syncs.** So decide before M2 or M3.
+- ~~Production approval.~~ Decided: merge deploys. Original note: should merge deploy straight away, or wait for a GitHub Environment approval? This is the same question as brief 01, and the answer should cover database and app together.
 - **Workers Builds vs Actions for previews only.** Cloudflare's own previews (with PR comments) are less code, but production must stay in Actions for ordering. Is two systems worth saving one workflow job? Probably not.
 - **Worker Previews on the free plan.** Cloudflare's September 2026 Worker Previews announcement doesn't say whether they're on the free plan. `wrangler versions upload --preview-alias` is the documented free path, so that's the default.
 - **Precaching wasm.** PowerSync's demo only raises the size limit. Check in the spike whether `wasm` needs adding to `globPatterns`, and that the worker and wasm files are in the precache manifest.
