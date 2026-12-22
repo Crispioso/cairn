@@ -43,3 +43,5 @@ The project plan is at https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq. It cov
   - `npm run e2e` (Playwright, Chromium and WebKit) needs the backend running; it builds a test bundle itself. Read `e2e/README.md` for what it can and can't prove.
 - Layout: `src/core/{auth,db,pwa}` is the shared core, `src/modules/` holds modules, `src/routes/` the file routes, `supabase/` migrations and config, `powersync/` the sync config and local Compose file, `e2e/` Playwright.
 - Database changes: new migration in `supabase/migrations/`, then update `src/core/db/schema.ts` and `powersync/sync-config.yaml` together. Never edit the schema by hand in Studio.
+- Every change goes through a pull request; never push to main. Crispin merges. Claude never merges its own PRs, including from scheduled tasks.
+- Track work in GitHub issues on the Cairn board (github.com/users/Crispioso/projects/1). Gaps that aren't one-way doors get an issue for later rather than work now.
