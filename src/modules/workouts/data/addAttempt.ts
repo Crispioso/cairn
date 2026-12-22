@@ -1,4 +1,4 @@
-import { db } from '../../core/db/powersync';
+import { db } from '../../../core/db/powersync';
 import type { AttemptValues } from './attempt';
 
 /**

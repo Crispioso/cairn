@@ -5,7 +5,7 @@ import { useCurrentUser } from '../core/auth/authStore';
 import { db } from '../core/db/powersync';
 import { connectSync } from '../core/db/sync';
 import { UpdateBar } from '../core/pwa/UpdateBar';
-import { SyncStatusLine } from '../modules/attempts/SyncStatusLine';
+import { SyncStatusLine } from '../core/ui/SyncStatusLine';
 
 export const Route = createRootRoute({ component: Root });
 
