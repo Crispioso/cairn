@@ -31,6 +31,13 @@ The project plan is at https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq. It cov
 - Our own visual design, built on headless primitives and mature libraries. No third-party visual kit.
 - Mobile first, with tap targets of at least 48 px.
 
+## Picking up work
+
+- Read README.md's Status first, then the [Cairn board](https://github.com/users/Crispioso/projects/1) (GitHub issues, grouped by milestone). Issues labelled `needs-you` wait on Crispin.
+- Hosting and deploys: `docs/hosting.md` lists what lives where (Supabase project, PowerSync instance, Cloudflare Worker, Resend) and which steps are manual. There's no deploy pipeline yet, so production is deployed by hand with `npm run deploy`. Say so whenever you do it.
+- Credentials are never in the repo. Ask Crispin for any token you need through a secure input, never in chat. Tokens are scoped narrowly (Supabase per project), so a new project needs a new token.
+- Crispin prefers plain explanations: say what an issue or PR is, not just its number. Cheaper models may do well-defined work, but review and re-run their checks before opening a PR.
+
 ## Working here
 
 - Write research and technical exploration to `docs/research/NN-topic.md`. Numbers follow the briefs in the plan, for example `01-offline-sync.md`. Each file should cover the question, 2 or 3 options with trade-offs (easy or hard, cheap or costly, solid or hacky), a recommendation and any open questions.
