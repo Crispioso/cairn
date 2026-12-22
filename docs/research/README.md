@@ -8,7 +8,7 @@ One file per technical brief from the project plan. Each file covers the questio
 | 02 | App framework and hosting | [02-app-framework-hosting.md](02-app-framework-hosting.md) | Draft: Vite + React SPA, Cloudflare Workers, review pending |
 | 03 | Sign-in and sharing | [03-sign-in-sharing.md](03-sign-in-sharing.md) | Draft: Supabase email OTP, invite only, spaces, review pending |
 | 04 | UI foundation and design | | Not started |
-| 05 | Workout data model | | Not started |
+| 05 | Workout data model | [05-workout-data-model.md](05-workout-data-model.md) | Draft: exercise library with day entries, goal revisions, personal space, review pending |
 | 06 | MTG judge | | Not started |
 | 07 | Notifications and reminders | | Not started |
 | 08 | Voice from the Google speaker (optional) | | Not started |
