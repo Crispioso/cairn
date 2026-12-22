@@ -4,16 +4,45 @@ config:
   edition: 3
 
 # One section per module, each under a comment header like the one below. A module's streams
-# only read that module's tables (prefixed with the module's table prefix, e.g. workout_*).
+# only read that module's tables (prefixed with the module's table prefix, e.g. workout_*),
+# plus the core's space tables to decide access.
 streams:
-  # ───────────────────────── workouts (tables: workout_*) ─────────────────────────
-  my_attempts:
+  # ───────────────────────── core (tables: space, space_member, space_module) ─────────────────────────
+  my_spaces:
     auto_subscribe: true
-    query: >-
-      SELECT id, user_id, exercise, set_index,
-             CAST(weight_kg AS REAL) AS weight_kg,
-             reps, performed_at, created_at, updated_at, deleted_at
-      FROM workout_attempt
-      WHERE user_id = auth.user_id()
+    with:
+      my_space_ids: SELECT space_id FROM space_member WHERE user_id = auth.user_id()
+    queries:
+      - SELECT * FROM space WHERE id IN my_space_ids
+      - SELECT * FROM space_member WHERE user_id = auth.user_id()
+      - SELECT * FROM space_module WHERE space_id IN my_space_ids
 
-# TODO(brief 03): replace with space-based streams (memberships, spaces, modules).
+  # ───────────────────────── workouts (tables: workout_*) ─────────────────────────
+  # Spaces where I'm a member and workouts is turned on. Goal history stays on the server:
+  # only the revision each variant points at (current_goal_id) reaches the phone.
+  workouts:
+    auto_subscribe: true
+    with:
+      workout_spaces: >-
+        SELECT space_id FROM space_module
+        WHERE module = 'workouts'
+          AND space_id IN (SELECT space_id FROM space_member WHERE user_id = auth.user_id())
+    queries:
+      - SELECT * FROM workout_day_type WHERE space_id IN workout_spaces
+      - SELECT * FROM workout_exercise WHERE space_id IN workout_spaces
+      - SELECT * FROM workout_variant WHERE space_id IN workout_spaces
+      - SELECT * FROM workout_day_entry WHERE space_id IN workout_spaces
+      - SELECT * FROM workout_session WHERE space_id IN workout_spaces
+      - >-
+        SELECT * FROM workout_goal
+        WHERE id IN (SELECT current_goal_id FROM workout_variant WHERE space_id IN workout_spaces)
+      - >-
+        SELECT id, space_id, goal_id, set_index, CAST(weight_kg AS REAL) AS weight_kg, reps, note,
+               created_by, created_at, updated_at, deleted_at
+        FROM workout_goal_set
+        WHERE goal_id IN (SELECT current_goal_id FROM workout_variant WHERE space_id IN workout_spaces)
+      - >-
+        SELECT id, space_id, session_id, variant_id, set_index, CAST(weight_kg AS REAL) AS weight_kg,
+               reps, note, source, performed_at, created_by, created_at, updated_at, deleted_at
+        FROM workout_attempt
+        WHERE space_id IN workout_spaces

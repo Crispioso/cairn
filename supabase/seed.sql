@@ -24,3 +24,8 @@ insert into auth.identities (
   '{"sub":"11111111-1111-4111-8111-111111111111","email":"test@cairn.test","email_verified":true}',
   now(), now(), now()
 );
+
+-- The trigger in the core_space migration gave the test user a personal space (id = user id).
+-- Turn workouts on for it, as the invite script will for real users.
+insert into public.space_module (space_id, module)
+values ('11111111-1111-4111-8111-111111111111', 'workouts');
