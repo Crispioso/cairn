@@ -9,6 +9,12 @@ Run against the local stack: `npm run backend:start`, then `npm run e2e`.
   no real email. `sign-in.spec.ts` covers the real code-by-email flow through Mailpit.
 - PowerSync is reached through `network-proxy.mjs` (port 8090), a TCP proxy the tests can cut.
 
+## In CI
+
+Every PR runs `.github/workflows/ci.yml`: each browser gets its own runner and backend. The
+`database` job runs the pgTAP tests in `supabase/tests/`. If an e2e job fails, download its
+`playwright-report-<browser>` artifact and open it with `npx playwright show-report <folder>`.
+
 ## What the tests can and can't prove
 
 - **`context.setOffline(true)` does not cut PowerSync's connection** in Chromium or WebKit

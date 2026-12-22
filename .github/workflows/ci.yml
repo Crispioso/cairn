@@ -1,5 +1,8 @@
 name: CI
 
+# PR checks (docs/research/10-testing-ci.md). Every run gets its own throwaway backend; no secrets
+# are needed, so fork PRs run the same checks. `ci-ok` is the one check to require on main.
+
 on:
   pull_request:
   push:
@@ -16,9 +19,10 @@ jobs:
   static:
     name: Typecheck, lint, unit tests, build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -28,5 +32,91 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
-# TODO: an `e2e` job (backend:start, then `npx playwright install --with-deps chromium`,
-# then `npm run e2e -- --project=chromium`). Not added yet: it hasn't been run on a runner.
+
+  database:
+    name: Database (migrations, pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Postgres alone is enough here. Applies every migration and the seed from scratch.
+      - run: npx supabase db start
+      - name: pgTAP
+        run: |
+          if [ -z "$(find supabase/tests -type f \( -name '*.sql' -o -name '*.pg' \) 2>/dev/null)" ]; then
+            echo "::notice::No pgTAP tests in supabase/tests yet."
+          else
+            npx supabase test db
+          fi
+
+  e2e:
+    name: E2E (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # One runner and one backend per browser.
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
+
+      # Side by side, because both are mostly downloading.
+      - name: Start the backend and install the browser
+        run: |
+          npm run backend:start > "$RUNNER_TEMP/backend.log" 2>&1 &
+          backend=$!
+          status=0
+          npx playwright install --with-deps ${{ matrix.browser }} || status=$?
+          wait "$backend" || status=$?
+          cat "$RUNNER_TEMP/backend.log"
+          exit "$status"
+
+      # --no-deps: locally WebKit waits for Chromium (they share the proxy switch); here each
+      # browser has its own runner.
+      - run: npm run e2e -- --project=${{ matrix.browser }} --no-deps --forbid-only
+
+      - name: PowerSync logs
+        if: failure()
+        run: docker compose -f powersync/docker-compose.yml logs --no-color --tail=300 powersync
+
+      # The repo is public, so anyone can download this. The report only: never env files or dumps.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  ci-ok:
+    name: ci-ok
+    # Add every new job to this list, or it won't count towards the gate.
+    needs: [static, database, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if any job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo '${{ toJSON(needs) }}'
+          exit 1
