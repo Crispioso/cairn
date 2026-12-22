@@ -1,9 +1,16 @@
 import { useQuery } from '@powersync/react';
 import { useState, type FormEvent } from 'react';
 import { useCurrentUser } from '../../../core/auth/authStore';
-import type { WorkoutAttempt } from '../schema';
 import { addAttempt } from '../data/addAttempt';
 import { formatWeight, parseAttemptForm, type AttemptForm } from '../data/attempt';
+
+interface RecentAttempt {
+  id: string;
+  set_index: number | null;
+  weight_kg: number | null;
+  reps: number | null;
+  exercise: string | null;
+}
 
 const EMPTY: AttemptForm = { exercise: '', setIndex: '1', weightKg: '', reps: '' };
 
@@ -11,11 +18,14 @@ export function AttemptsScreen() {
   const user = useCurrentUser();
   const [form, setForm] = useState<AttemptForm>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof AttemptForm, string>>>({});
-  const { data: attempts } = useQuery<WorkoutAttempt>(
-    `SELECT * FROM workout_attempt
-     WHERE deleted_at IS NULL
-     ORDER BY performed_at DESC, created_at DESC
-     LIMIT 20`,
+  const { data: attempts } = useQuery<RecentAttempt>(
+    `SELECT a.id, a.set_index, a.weight_kg, a.reps, e.name AS exercise
+       FROM workout_attempt a
+       LEFT JOIN workout_variant v ON v.id = a.variant_id
+       LEFT JOIN workout_exercise e ON e.id = v.exercise_id
+      WHERE a.deleted_at IS NULL
+      ORDER BY a.performed_at DESC, a.created_at DESC
+      LIMIT 20`,
   );
 
   async function onSubmit(event: FormEvent) {

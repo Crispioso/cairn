@@ -5,9 +5,13 @@ import { column, Table } from '@powersync/web';
 // `powersync/sync-config.yaml`. `id` is added automatically.
 //
 // Every table name starts with the module's `tablePrefix` (the core checks this).
+// Every row belongs to a space (brief 03); `created_by`/`updated_by` are stamped by the server.
+// See `supabase/migrations/*_workout_model.sql` for the matching table, policies and grants.
 const template_item = new Table({
-  user_id: column.text,
+  space_id: column.text,
   title: column.text,
+  created_by: column.text,
+  updated_by: column.text,
   created_at: column.text,
   updated_at: column.text,
   deleted_at: column.text,

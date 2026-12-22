@@ -28,12 +28,25 @@ export interface TestUser {
   email: string;
 }
 
-/** A fresh admin-created user (sign-up is off, as for a real invite). Unique per test. */
-export async function createUser(): Promise<TestUser> {
+/**
+ * A fresh admin-created user (sign-up is off, as for a real invite). Unique per test. The
+ * database gives them a personal space (id = user id); `modules` turns modules on for it, as
+ * the invite script will.
+ */
+export async function createUser({
+  modules = ['workouts'],
+}: { modules?: string[] } = {}): Promise<TestUser> {
   const email = `e2e+${randomUUID().slice(0, 8)}@cairn.test`;
   const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
   if (error) throw error;
-  return { id: data.user.id, email };
+  const id = data.user.id;
+  if (modules.length > 0) {
+    const { error: moduleError } = await admin
+      .from('space_module')
+      .insert(modules.map((module) => ({ space_id: id, module })));
+    if (moduleError) throw moduleError;
+  }
+  return { id, email };
 }
 
 /** Real session without sending email: the admin API makes the code, then we verify it. */
@@ -72,7 +85,7 @@ export async function attemptsInPostgres(userId: string): Promise<number> {
   const { count, error } = await admin
     .from('workout_attempt')
     .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId);
+    .eq('space_id', userId); // the personal space has the user's id
   if (error) throw error;
   return count ?? 0;
 }

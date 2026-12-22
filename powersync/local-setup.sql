@@ -14,7 +14,9 @@ end
 $$;
 
 grant usage on schema public to powersync_role;
-grant select on public.workout_attempt to powersync_role;
+-- Every table in public, including ones later migrations add (production has the same default).
+grant select on all tables in schema public to powersync_role;
+alter default privileges for role postgres in schema public grant select on tables to powersync_role;
 
 -- Bucket storage lives in its own database on the same server.
 select 'create database powersync_storage'
