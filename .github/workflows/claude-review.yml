@@ -1,0 +1,76 @@
+name: Claude review
+
+# Reviews each pull request with Claude Code and posts comments.
+# It only comments: it can't approve, push or merge. Crispin merges.
+# Auth uses Crispin's Claude plan (CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`).
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          use_sticky_comment: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            You are reviewing a pull request for Cairn, a personal offline-first PWA.
+            The PR branch is checked out in the working directory. Most code here is
+            written by AI agents, so review it as a careful, independent second pair
+            of eyes: don't trust the PR description, check the code.
+
+            First read CLAUDE.md. Its rules are the project's rules. Then read the
+            diff with `gh pr diff` and open any files you need for context.
+
+            Look for, in this order:
+            1. Bugs: wrong logic, unhandled errors, race conditions, data loss,
+               anything that breaks offline use or sync.
+            2. Security: row-level security gaps on new or changed tables, secrets
+               in code, data one user could read or write for another.
+            3. Broken CLAUDE.md rules, especially:
+               - a database change must come as a new migration in
+                 supabase/migrations/ with src/core/db/schema.ts and
+                 powersync/sync-config.yaml updated together;
+               - never rename a table, storage key or database file of a live module;
+               - module boundaries (core never imports modules, except
+                 src/core/modules.ts; modules never import each other);
+               - Workouts: the app never suggests weights and never changes goals,
+                 and every attempt is saved;
+               - tap targets of at least 48 px, light and dark themes;
+               - missing tests for new behaviour (unit tests beside the code,
+                 e2e and RLS coverage for new module tables).
+            4. Anything the PR claims to do but doesn't.
+
+            Skip style nits that lint or Prettier already enforce. Don't praise.
+            If you're not sure something is a problem, say so and say why.
+
+            How to post:
+            - For each specific problem, use
+              `mcp__github_inline_comment__create_inline_comment` with
+              `confirmed: true`, on the line it's about.
+            - Then post one top-level comment with `gh pr comment` that gives a
+              short verdict (looks good / has problems) and lists the problems,
+              most serious first, in plain words. If you found nothing, say so.
+            - Only post GitHub comments; don't put the review in your messages.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Glob,Grep"
