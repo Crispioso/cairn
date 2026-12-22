@@ -56,8 +56,9 @@ Same as A on the device. A Postgres trigger copies the old values into `workout_
 
 Saving goals for a variant writes a new **revision** (`workout_goal`) with all its sets (`workout_goal_set`). Rows are never edited, only added. The current goal is the newest revision that isn't deleted.
 
-- Medium effort. The goal editor saves the whole variant at once ("save goals"), which matches how goals change: a few sets at a time. History is complete and on the device. Going from 4 sets to 3 is just a revision with 3 sets. Two offline edits never conflict: both revisions are kept and the newest wins. It follows brief 01's "insert-only" rule, like attempts. Solid.
-- The cost: a few extra rows per change. At one person editing goals now and then, that's nothing.
+- Medium effort. The goal editor saves the whole variant at once ("save goals"), which matches how goals change: a few sets at a time. History is complete. Going from 4 sets to 3 is just a revision with 3 sets. It follows brief 01's "insert-only" rule, like attempts. Solid.
+- **Only the current revision lives on the phone.** Each variant has a `current_goal_id` pointing at its newest revision. Saving goals inserts the new revision and moves the pointer, all on the device. The sync stream sends only the revisions that a variant points at, so old ones drop off the phone after the next sync and stay on the server. M4's charts can fetch history with a stream that a chart screen subscribes to when it opens.
+- Two offline edits on two phones: both revisions are kept on the server, and the pointer follows the last write. Nothing is lost.
 
 **Recommendation: Option C.**
 
@@ -104,7 +105,7 @@ The access tables from brief 03, trimmed to what M1 needs. They live in the core
 |---|---|---|---|
 | `workout_day_type` | Push, pull, legs and abs, mix | `name`, `position` | Yes |
 | `workout_exercise` | An exercise | `name`, `notes` | Yes |
-| `workout_variant` | A way of doing it | `exercise_id`, `label` (e.g. "black (slot 10)", may be empty), `setup_notes`, `load_kind` | Yes |
+| `workout_variant` | A way of doing it | `exercise_id`, `label` (e.g. "black (slot 10)", may be empty), `setup_notes`, `load_kind`, `current_goal_id` | Yes |
 | `workout_day_entry` | A variant on a day's list | `day_type_id`, `variant_id`, `list` (main or backlog), `position` | Yes |
 | `workout_goal` | One revision of a variant's goals | `variant_id`, `note` | Insert-only |
 | `workout_goal_set` | One set in a revision | `goal_id`, `set_index`, `weight_kg`, `reps`, `note` | Insert-only |
@@ -120,12 +121,12 @@ Details:
 - **"Latest"** isn't stored. For each variant and set it's the newest attempt that isn't deleted, and the screen shows it only when it differs from the goal.
 - **Weight used** is whatever the attempt says. If the usual dumbbells are taken, the attempt records 12.5 kg against a 12 kg goal, and "latest" shows it, so there's no need for a bracket.
 - **`set_index`** starts at 1 and matches between goal sets and attempts. An attempt can go past the goal's sets, for example a fifth set when the goal has four.
-- **The mix day** is a fourth `workout_day_type`. Its entries point at the same variants as push and pull, so goals and history are shared. A session can also add any variant that isn't on the day's list.
+- **The mix day** is a fourth `workout_day_type`. Its entries point at the same variants as push and pull, so goals and history are shared. Goals are the same on the mix day; if tiredness means a set comes in lower, the attempt records it and "latest" shows it. A session can also add any variant that isn't on the day's list.
 
 ### Access and sync
 
 - **RLS:** every `workout_*` table gets brief 03's three policies with `private.has_module(space_id, 'workouts')`. There's no delete policy. Insert-only tables grant `update (deleted_at)` only.
-- **Sync streams:** one per table in the workouts section of `powersync/sync-config.yaml`, each filtered to spaces where I'm a member and workouts is turned on. Core streams cover my memberships, spaces and space modules. `src/core/db/schema.ts` gets the core tables, and `src/modules/workouts/schema.ts` the workout ones.
+- **Sync streams:** one per table in the workouts section of `powersync/sync-config.yaml`, each filtered to spaces where I'm a member and workouts is turned on. Goal revisions and goal sets sync only for the revision each variant's `current_goal_id` points at. Goal history isn't synced until charts need it. Core streams cover my memberships, spaces and space modules. `src/core/db/schema.ts` gets the core tables, and `src/modules/workouts/schema.ts` the workout ones.
 - **Tests:** pgTAP for RLS: my rows are visible to me, not to another user, and not to a member of a space without workouts. Inserts must use a space I'm in. Insert-only tables refuse edits other than `deleted_at`. Unit tests cover the "current goal" and "latest attempt" queries. The e2e RLS test moves to the space model.
 
 ### Migrations
@@ -146,11 +147,12 @@ This is a separate task, [Import my current routine from the Keep note (#20)](ht
 
 ## Recommendation
 
-Exercises and variants in a library, with day entries pointing at variants (1B). Goals as revisions that are never edited (2C). Reshape the spike's attempts table in place after clearing its test rows (3B). Add a minimal personal space in the core so every table has `space_id` from day one.
+Exercises and variants in a library, with day entries pointing at variants (1B). Goals as revisions that are never edited, with only the current one on the phone (2C). Reshape the spike's attempts table in place after clearing its test rows (3B). Add a minimal personal space in the core so every table has `space_id` from day one.
 
 ## Open questions
 
-1. **Can the spike rows in production be deleted?** They're test rows. This is needed for Decision 3B.
-2. **Are mix-day goals the same as on push and pull days?** This doc assumes yes: goals belong to the variant, not the day. If the mix day needs its own lighter goals, a day entry could point at its own goals, which is better decided now.
-3. **Who turns on workouts for new users?** Proposed: only the owner's personal space has workouts turned on, by script. Partner and friends get it only if they ask. This isn't a one-way door, so it gets an issue rather than work now.
-4. **Plan update.** The plan and CLAUDE.md say the day types are push, pull, and legs and abs. This adds a mix day and goal history. CLAUDE.md is updated in this PR, and the plan needs the same change.
+Settled in review: the spike rows can be deleted (3B), and mix-day goals are the same as on other days.
+
+1. **Attempts on the phone over the years.** "Latest" only needs the newest attempts, but every attempt syncs for now. A few years of sessions is still small, so a time window can wait. Tracked in [#40](https://github.com/Crispioso/cairn/issues/40), not a one-way door.
+2. **Who turns on workouts for new users?** Proposed: only the owner's personal space has workouts turned on, by script. Partner and friends get it only if they ask. Not a one-way door; tracked in [#41](https://github.com/Crispioso/cairn/issues/41).
+3. **Plan update.** The plan and CLAUDE.md say the day types are push, pull, and legs and abs. This adds a mix day and goal history. CLAUDE.md is updated in this PR, and the plan needs the same change.
