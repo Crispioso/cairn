@@ -6,14 +6,26 @@ The app is called Cairn. It was "Daybook" while planning.
 
 ## Status
 
-**M0 · Design and plan** (in progress)
+**M0 · Design and plan** (nearly done)
 
-- [x] Project plan
-- [ ] Design system, light and dark (started)
+- [x] Project plan, plus suggested updates waiting to be accepted in the plan doc (briefs 10 and 11, the M1 delivery basics, new decisions, the Cairn name)
+- [x] Tech briefs answered and stack picked: 01–03, 10 and 11 in `docs/research/`
+- [x] Spike passed on a real Android phone (installed PWA, offline writes sync on reconnect)
+- [x] Live at https://cairn.loymtie.app, with sign-in codes emailed from `mail.loymtie.app` via Resend
+- [x] Module structure and lint-enforced boundaries (see "Adding a module" in CLAUDE.md)
+- [ ] Design system, light and dark (started; draft linked below)
 - [ ] Workout screens designed and chosen
-- [ ] Tech briefs answered, stack picked
 
-Next up: **M1 · Workouts**.
+**Next up: M1 · Workouts.** The tasks are on the [Cairn board](https://github.com/users/Crispioso/projects/1) under the M1 milestone. Start with these, which can run in parallel:
+
+1. Workout data model and migrations (needs Crispin's Keep workout note to seed real data)
+2. UI foundation: headless library, icons, design tokens
+3. PR checks in CI: a throwaway backend plus e2e
+4. Staging environment (Crispin creates a `cairn-staging` Supabase project and a token scoped to it)
+
+Then the screens (home, session, exercise detail, app shell), the deploy pipeline and monitoring basics. M1 is done when the Keep note is retired after 2 weeks at the gym.
+
+**Open questions for Crispin:** design the workout screens together before building, or build from the design system draft and adjust on the phone?
 
 ## Running locally
 
