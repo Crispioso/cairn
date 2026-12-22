@@ -92,12 +92,14 @@ create table public.workout_variant (
 );
 create index workout_variant_exercise_idx on public.workout_variant (exercise_id);
 
--- A variant on a day's list. The same variant can be on several days (push and the mix day).
+-- An exercise on a day's list. The same exercise can be on several days (push and the mix day).
+-- Entries point at exercises, not variants: only one variant is done per session, picked on the
+-- day (defaulting to the variant of the latest attempt).
 create table public.workout_day_entry (
   id          uuid primary key,
   space_id    uuid not null references public.space (id) on delete cascade,
   day_type_id uuid not null,
-  variant_id  uuid not null,
+  exercise_id uuid not null,
   list        text not null default 'main' check (list in ('main', 'backlog')),
   position    double precision not null default 0, -- a float: moving an item changes one row
   created_by  uuid not null,
@@ -106,10 +108,10 @@ create table public.workout_day_entry (
   updated_at  timestamptz not null default now(),
   deleted_at  timestamptz,
   foreign key (day_type_id, space_id) references public.workout_day_type (id, space_id),
-  foreign key (variant_id, space_id) references public.workout_variant (id, space_id)
+  foreign key (exercise_id, space_id) references public.workout_exercise (id, space_id)
 );
 create index workout_day_entry_day_idx on public.workout_day_entry (day_type_id);
-create index workout_day_entry_variant_idx on public.workout_day_entry (variant_id);
+create index workout_day_entry_exercise_idx on public.workout_day_entry (exercise_id);
 
 -- ───────────────────────────── goals: revisions, never edited ─────────────────────────────
 
@@ -243,7 +245,7 @@ end
 $$;
 
 -- Which columns may change after insert. space_id, created_by and the links that define a row
--- (which exercise a variant belongs to, which day and variant an entry is) never change.
+-- (which exercise a variant belongs to, which day and exercise an entry is) never change.
 grant update (name, position, deleted_at) on public.workout_day_type to authenticated;
 grant update (name, notes, deleted_at) on public.workout_exercise to authenticated;
 grant update (label, setup_notes, load_kind, current_goal_id, deleted_at)

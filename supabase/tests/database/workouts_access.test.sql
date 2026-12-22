@@ -2,7 +2,7 @@
 -- Run with `npx supabase test db` against the local backend.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(26);
 
 -- Three users. The trigger gives each a personal space whose id is the user's id.
 insert into auth.users (id, email, aud, role)
@@ -52,6 +52,15 @@ select lives_ok($$
   values ('f0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-00000000000a',
           'e0000000-0000-4000-8000-000000000001', 'grey, with straps')
 $$, 'created_by and updated_by may be left out');
+
+select lives_ok($$
+  insert into public.workout_day_type (id, space_id, name, position)
+  values ('d0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-00000000000a', 'Pull', 1);
+  insert into public.workout_day_entry (id, space_id, day_type_id, exercise_id, list, position)
+  values ('d1000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-00000000000a',
+          'd0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000001',
+          'main', 1);
+$$, 'an exercise goes on a day''s list (the variant is picked in the session)');
 
 select lives_ok($$
   insert into public.workout_goal (id, space_id, variant_id)

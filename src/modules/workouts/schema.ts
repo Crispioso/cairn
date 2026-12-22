@@ -40,11 +40,11 @@ const workout_variant = new Table(
   { indexes: { exercise: ['exercise_id'] } },
 );
 
-/** list: 'main' | 'backlog'. */
+/** An exercise on a day's list; the variant is picked in the session. list: 'main' | 'backlog'. */
 const workout_day_entry = new Table(
   {
     day_type_id: column.text,
-    variant_id: column.text,
+    exercise_id: column.text,
     list: column.text,
     position: column.real,
     ...editable,

@@ -14,7 +14,7 @@ Crispin's current routine lives in a Google Keep note. Reading it (and asking ab
 
 - **Three day types plus a mix day.** Push, pull, and legs and abs. Each has a main list, then a line, then a backlog. There's also a weekly **mix** day: some push and some pull, with fewer exercises.
 - **One exercise can be in more than one day.** Cable bicep curls are on pull and also in the push backlog. They're the same exercise with the same history.
-- **Variants are what you actually do.** "Cable bicep curls, black (slot 10)" and "Cable bicep curls, grey (slot 13)" sit side by side in the same main list, each with its own goals. So a day's list points at **variants**, not just exercises.
+- **One variant per exercise per session.** "Cable bicep curls, black (slot 10)" and "grey (slot 13)" sit side by side in the note, each with its own goals, but on the day Crispin does one of them, usually whichever is free. So a day's list holds **exercises**, and the variant is picked in the session, defaulting to the one used last time. Goals stay per variant.
 - **Sets vary.** Usually 4, but 2, 3 and 5 all appear. The weight usually drops each set.
 - **Not every set has a weight.** Pull ups and leg raises are reps only. Assisted pull ups have a weight, but it's help, so a lower number is harder.
 - **kg, in steps as small as 1.25.** For example 3.75 kg.
@@ -30,11 +30,12 @@ Crispin's current routine lives in a Google Keep note. Reading it (and asking ab
 
 - Easy. But the same exercise on two days (pull and the mix day) would need two copies with two separate histories. The mix day would copy most of push and pull. That's hacky, and splitting history later means rewriting rows.
 
-### Option B: a library of exercises, and each day lists variants from it (recommended)
+### Option B: a library of exercises, and each day lists exercises from it (recommended)
 
-Exercises and variants live in one library. A **day entry** row says "this variant is on this day, in this position, in the main list or the backlog".
+Exercises and variants live in one library. A **day entry** row says "this exercise is on this day, in this position, in the main list or the backlog". The variant is chosen in the session.
 
-- A little more work: one extra table, and the screens join through it. In return the mix day is just another day type whose entries point at the same variants, so goals and history are shared. Moving something to the backlog is one field. Solid.
+- A little more work: one extra table, and the screens join through it. In return the mix day is just another day type whose entries point at the same exercises, so goals and history are shared. Moving something to the backlog is one field. Solid.
+- Entries point at exercises, not variants, because only one variant is done per session. If they pointed at variants, two variants of one exercise could end up with different positions, or one in the main list and one in the backlog, and every new variant would need adding to each day. The screen shows one row per exercise with a variant switch, defaulting to the variant of the latest attempt.
 
 **Recommendation: Option B.**
 
@@ -106,7 +107,7 @@ The access tables from brief 03, trimmed to what M1 needs. They live in the core
 | `workout_day_type` | Push, pull, legs and abs, mix | `name`, `position` | Yes |
 | `workout_exercise` | An exercise | `name`, `notes` | Yes |
 | `workout_variant` | A way of doing it | `exercise_id`, `label` (e.g. "black (slot 10)", may be empty), `setup_notes`, `load_kind`, `current_goal_id` | Yes |
-| `workout_day_entry` | A variant on a day's list | `day_type_id`, `variant_id`, `list` (main or backlog), `position` | Yes |
+| `workout_day_entry` | An exercise on a day's list | `day_type_id`, `exercise_id`, `list` (main or backlog), `position` | Yes |
 | `workout_goal` | One revision of a variant's goals | `variant_id`, `note` | Insert-only |
 | `workout_goal_set` | One set in a revision | `goal_id`, `set_index`, `weight_kg`, `reps`, `note` | Insert-only |
 | `workout_session` | A visit to the gym | `day_type_id` (optional), `started_at`, `ended_at`, `note` | Yes |
@@ -121,7 +122,7 @@ Details:
 - **"Latest"** isn't stored. For each variant and set it's the newest attempt that isn't deleted, and the screen shows it only when it differs from the goal.
 - **Weight used** is whatever the attempt says. If the usual dumbbells are taken, the attempt records 12.5 kg against a 12 kg goal, and "latest" shows it, so there's no need for a bracket.
 - **`set_index`** starts at 1 and matches between goal sets and attempts. An attempt can go past the goal's sets, for example a fifth set when the goal has four.
-- **The mix day** is a fourth `workout_day_type`. Its entries point at the same variants as push and pull, so goals and history are shared. Goals are the same on the mix day; if tiredness means a set comes in lower, the attempt records it and "latest" shows it. A session can also add any variant that isn't on the day's list.
+- **The mix day** is a fourth `workout_day_type`. Its entries point at the same exercises as push and pull, so goals and history are shared. Goals are the same on the mix day; if tiredness means a set comes in lower, the attempt records it and "latest" shows it. A session can also add any exercise that isn't on the day's list.
 
 ### Access and sync
 
@@ -147,7 +148,7 @@ This is a separate task, [Import my current routine from the Keep note (#20)](ht
 
 ## Recommendation
 
-Exercises and variants in a library, with day entries pointing at variants (1B). Goals as revisions that are never edited, with only the current one on the phone (2C). Reshape the spike's attempts table in place after clearing its test rows (3B). Add a minimal personal space in the core so every table has `space_id` from day one.
+Exercises and variants in a library, with day entries pointing at exercises and the variant picked in the session (1B). Goals as revisions that are never edited, with only the current one on the phone (2C). Reshape the spike's attempts table in place after clearing its test rows (3B). Add a minimal personal space in the core so every table has `space_id` from day one.
 
 ## Open questions
 
