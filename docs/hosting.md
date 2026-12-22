@@ -6,7 +6,7 @@ Everything here is **production for now**. Staging comes in M1 (brief 02).
 
 | Piece | Where | Notes |
 | --- | --- | --- |
-| App (static files) | Cloudflare Worker `cairn`, assets only | https://cairn.crispin-merriman.workers.dev |
+| App (static files) | Cloudflare Worker `cairn`, assets only | https://cairn.loymtie.app (the old https://cairn.crispin-merriman.workers.dev also works during the move) |
 | Database + auth | Supabase project `cairn`, ref `kejsrzywzcffrxsqoyge`, eu-west-1, Postgres 17, free plan | `https://kejsrzywzcffrxsqoyge.supabase.co` |
 | Sync | PowerSync Cloud project `cairn` (`6b299ff90b06d6000728ad3c`), instance id `6b299ffafe1a03f6cc866782` (the dashboard's "Production" instance, renamed `cairn` by the deploy), region EU | https://6b299ffafe1a03f6cc866782.powersync.journeyapps.com |
 | Replication role | Postgres role `powersync_role` (SELECT only, replication, bypassrls) | Password in a local secrets file, never in git |
@@ -39,7 +39,7 @@ Check a deploy against production: `SUPABASE_ACCESS_TOKEN=... node scripts/verif
 
 - Sign-up is off; users are created with the admin API. The owner's account exists.
 - `npm run supabase:auth:push` applies site URL, redirect allow-list, sign-up off and 6-digit codes. Rate limits are left at Supabase's defaults.
-- **Known problem:** on the free plan with Supabase's built-in email sender, email templates cannot be changed (`entitlement_required`), so sign-in emails contain a **link, not a code**, and `supabase config push` fails on the template. Fix: set up custom SMTP (needs a domain, issue #3), then `supabase config push --remote` applies the code-only template. Until then `node scripts/issue-sign-in-code.mjs <email>` prints a code (no email sent).
+- **Sign-in email:** codes are sent through Resend from `login@mail.loymtie.app` (Supabase custom SMTP), using the code-only template in `supabase/templates/magic_link.html`. Apply changes with `SUPABASE_ACCESS_TOKEN=... RESEND_API_KEY=... npm run supabase:auth:push`. Resend's DNS records for `mail.loymtie.app` are on Cloudflare (added by Resend's Cloudflare auto-configure). For testing, `node scripts/issue-sign-in-code.mjs <email>` still prints a code without sending email, but it cancels any code already emailed.
 - The built-in sender only delivers to organisation members.
 
 ## Manual steps so far

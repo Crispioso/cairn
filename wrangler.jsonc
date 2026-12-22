@@ -3,6 +3,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cairn",
   "compatibility_date": "2026-12-21",
+  // The app lives on the custom domain. workers.dev stays on during the move.
+  "routes": [{ "pattern": "cairn.loymtie.app", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",

@@ -14,7 +14,7 @@ const env = Object.fromEntries(
     .filter((l) => l && !l.startsWith('#') && l.includes('='))
     .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
 );
-const APP = process.argv[2] ?? 'https://cairn.crispin-merriman.workers.dev';
+const APP = process.argv[2] ?? 'https://cairn.loymtie.app';
 const REF = new URL(env.VITE_SUPABASE_URL).hostname.split('.')[0];
 const results = [];
 const check = (name, ok, detail = '') => {
