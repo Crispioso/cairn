@@ -18,10 +18,10 @@ The project plan is at https://claude.ai/artifact/XhGKmsJdWSiVT9GhW1JKmq. It cov
 
 ## Workouts rules
 
-- Day types are push, pull, and legs and abs. Each has a mostly fixed exercise list plus a backlog.
+- Day types are push, pull, and legs and abs, plus a weekly mix day (some push and pull, fewer exercises). Each has a mostly fixed exercise list plus a backlog. One exercise can appear on several days and keeps one history.
 - An exercise can have several equipment variants, for example "black (slot 10)" or "with straps". Each variant has its own goals and free-text setup notes.
 - Each exercise has about 4 sets, and the weight usually drops each set. Each set has a **goal** and a **latest** result. Latest is shown only when it differs from the goal.
-- The app never suggests weights and never changes goals. The user updates goals by hand.
+- The app never suggests weights and never changes goals. The user updates goals by hand. Every goal change is kept, so goals can be shown over time.
 - Save every attempt from day one, so history and charts can be added later.
 - One gym only.
 
